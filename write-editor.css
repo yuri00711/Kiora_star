@@ -15,7 +15,7 @@ body[data-page="writing"] .write-form {
   padding: clamp(22px, 3.6vw, 40px);
   border: 1px solid #e8d4de;
   border-radius: 20px;
-  background: #fffdfa;
+  background: linear-gradient(160deg, #fff9fc 0%, #fffdfa 32%, #f5fcfd 100%);
   box-shadow: 0 18px 45px rgba(117, 75, 106, .08);
 }
 body[data-page="writing"] .write-fields-primary {
@@ -59,7 +59,7 @@ body[data-page="writing"] .write-essential-meta #write-game-field {
   padding: 13px 15px;
   border: 1px solid #e0d4e9;
   border-radius: 12px;
-  background: #f8f3fc;
+  background: #f3eefe;
 }
 body[data-page="writing"] .write-essential-meta input,
 body[data-page="writing"] .write-essential-meta select {
@@ -84,7 +84,7 @@ body[data-page="writing"] .editor-toolbar {
   border: 1px solid #e9d9e4;
   border-bottom: 0;
   border-radius: 12px 12px 0 0;
-  background: #f9f0f6;
+  background: linear-gradient(90deg, #fcebf3, #eef9fc 68%, #fff6df);
 }
 body[data-page="writing"] .editor-toolbar button { min-height: 34px; color: #675b70; }
 body[data-page="writing"] #write-body,
@@ -105,7 +105,7 @@ body[data-page="writing"] .write-advanced {
   border: 1px solid #eadde7;
   border-radius: 13px;
   overflow: hidden;
-  background: #fff8fb;
+  background: #fdf2f8;
 }
 body[data-page="writing"] .write-advanced summary {
   position: relative;

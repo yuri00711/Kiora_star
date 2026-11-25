@@ -25,12 +25,12 @@ body {
     overflow-x: clip;
     background-color: var(--cream);
     background-image:
-        radial-gradient(circle at 7% 10%, color-mix(in srgb, var(--candy-pink) 16%, transparent) 0 9rem, transparent 22rem),
-        radial-gradient(circle at 93% 24%, color-mix(in srgb, var(--soda-blue) 15%, transparent) 0 11rem, transparent 25rem),
-        radial-gradient(circle at 22% 86%, color-mix(in srgb, var(--sunny-yellow) 12%, transparent) 0 9rem, transparent 23rem),
-        radial-gradient(circle, rgba(64, 57, 77, 0.055) 1px, transparent 1.35px);
+        radial-gradient(ellipse at 4% 8%, color-mix(in srgb, var(--candy-pink) 19%, transparent), transparent 31%),
+        radial-gradient(ellipse at 98% 43%, color-mix(in srgb, var(--soda-blue) 18%, transparent), transparent 33%),
+        radial-gradient(ellipse at 27% 94%, color-mix(in srgb, var(--sunny-yellow) 17%, transparent), transparent 28%),
+        radial-gradient(circle, rgba(64, 57, 77, 0.035) 1px, transparent 1.4px);
     background-attachment: fixed;
-    background-size: auto, auto, auto, 30px 30px;
+    background-size: auto, auto, auto, 36px 36px;
     color: var(--ink-deep);
     font-family: var(--font-body);
     line-height: 1.7;
@@ -129,7 +129,7 @@ video {
 .site-top-nav {
     min-height: 68px;
     border-bottom: 1px solid rgba(64, 57, 77, 0.12);
-    background: rgba(255, 252, 245, 0.96);
+    background: rgba(255, 251, 245, 0.91);
     box-shadow: none;
     backdrop-filter: blur(10px);
 }
@@ -202,7 +202,7 @@ video {
 .site-desktop-nav a[aria-current="page"],
 .site-mobile-menu a:hover,
 .site-mobile-menu a[aria-current="page"] {
-    background: color-mix(in srgb, var(--nav-color) 18%, white);
+    background: color-mix(in srgb, var(--nav-color) 24%, white);
 }
 
 .site-desktop-nav a:hover::after,
@@ -250,12 +250,11 @@ video {
     border: 0;
     border-radius: 24px;
     border: 1px solid color-mix(in srgb, var(--module-color) 38%, var(--border-soft));
-    background-color: color-mix(in srgb, var(--module-soft) 76%, white);
-    background-image: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in srgb, var(--module-contrast) 24%, transparent) 13px 16px);
-    background-size: clamp(90px, 16vw, 190px) 100%;
-    background-position: right top;
-    background-repeat: no-repeat;
-    box-shadow: 0 14px 34px color-mix(in srgb, var(--module-color) 12%, transparent);
+    background-color: var(--module-soft);
+    background-image:
+        linear-gradient(113deg, color-mix(in srgb, var(--module-color) 16%, white), transparent 58%),
+        linear-gradient(162deg, transparent 71%, color-mix(in srgb, var(--module-contrast) 25%, white));
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--module-color) 12%, transparent);
     overflow: hidden;
 }
 
@@ -269,8 +268,8 @@ video {
     content: "";
     position: absolute;
     inset: 0 auto 0 0;
-    width: 12px;
-    background: linear-gradient(to bottom, var(--module-color) 0 58%, var(--module-third) 58% 100%);
+    width: 9px;
+    background: linear-gradient(to bottom, var(--module-color) 0 48%, var(--module-third) 48% 76%, var(--module-contrast) 76% 100%);
 }
 
 .standalone-page-heading::after,
@@ -288,10 +287,10 @@ video {
     height: 42px;
     display: grid;
     place-items: center;
-    border: 1.5px solid var(--pop-line);
+    border: 1px solid color-mix(in srgb, var(--module-deep) 22%, transparent);
     border-radius: 50%;
-    background: var(--module-contrast);
-    color: var(--ink-deep);
+    background: color-mix(in srgb, var(--module-contrast) 66%, white);
+    color: var(--module-deep);
     font-size: 1.15rem;
     transform: rotate(8deg);
 }
@@ -306,10 +305,10 @@ video {
     margin: 0;
     color: var(--module-deep);
     font-family: var(--font-display);
-    font-size: clamp(2rem, 5vw, 3.6rem);
+    font-size: clamp(2rem, 4.6vw, 3.3rem);
     font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -0.04em;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     text-transform: none;
 }
 
@@ -324,7 +323,7 @@ video {
     color: var(--module-deep);
     font-size: 0.72rem;
     font-weight: 800;
-    letter-spacing: 0.13em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
 }
 
@@ -391,7 +390,7 @@ select {
     min-height: var(--tap-size);
     border: 1px solid rgba(64, 57, 77, 0.2);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--module-soft) 34%, white);
+    background: rgba(255, 255, 255, 0.94);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
@@ -468,7 +467,7 @@ select:focus {
     border: 1.5px solid var(--pop-line);
     border-radius: 24px;
     background: var(--white);
-    box-shadow: 7px 8px 0 var(--sunny-yellow);
+    box-shadow: 0 15px 32px rgba(137, 103, 94, .10);
     overflow: hidden;
 }
 
@@ -522,7 +521,7 @@ select:focus {
     border: 1.5px solid var(--pop-line);
     border-radius: 24px;
     background: var(--white);
-    box-shadow: 7px 8px 0 var(--soda-blue);
+    box-shadow: 0 15px 32px rgba(72, 125, 143, .11);
 }
 
 .home-profile-card::before {
@@ -560,7 +559,7 @@ select:focus {
     border: 1.5px solid var(--pop-line);
     border-radius: 20px;
     background: var(--white);
-    box-shadow: 6px 7px 0 var(--candy-pink);
+    box-shadow: 0 13px 27px rgba(147, 80, 117, .10);
 }
 
 .filter-section {
@@ -601,16 +600,16 @@ select:focus {
 .game-card {
     --card-accent: var(--candy-pink);
     border: 1.5px solid var(--pop-line);
-    border-top: 7px solid var(--card-accent);
+    border-top: 6px solid var(--card-accent);
     border-radius: 18px;
-    background: var(--white);
-    box-shadow: 4px 5px 0 var(--sunny-yellow);
+    background: linear-gradient(175deg, var(--white) 66%, color-mix(in srgb, var(--card-accent) 17%, white));
+    box-shadow: 0 9px 24px rgba(64, 57, 77, .08);
     overflow: hidden;
 }
 
 .game-card:hover {
-    transform: translateY(-4px) rotate(-0.35deg);
-    box-shadow: 7px 8px 0 var(--card-accent);
+    transform: translateY(-3px);
+    box-shadow: 0 15px 28px color-mix(in srgb, var(--card-accent) 18%, rgba(64, 57, 77, .08));
 }
 
 .games-grid > :nth-child(4n + 1) .game-card,
@@ -710,7 +709,7 @@ select:focus {
     border-top: 10px solid var(--module-color);
     border-radius: 26px;
     background: var(--white);
-    box-shadow: 9px 10px 0 var(--module-contrast);
+    box-shadow: 0 18px 40px color-mix(in srgb, var(--module-color) 12%, rgba(64, 57, 77, .06));
     overflow: hidden;
 }
 
@@ -822,7 +821,7 @@ select:focus {
     border-radius: 28px;
     background: var(--white);
     border: 1.5px solid var(--pop-line);
-    box-shadow: 9px 10px 0 var(--sunny-yellow);
+    box-shadow: 0 18px 38px rgba(112, 88, 105, .10);
     overflow: hidden;
 }
 
@@ -864,7 +863,7 @@ select:focus {
     border-radius: 26px;
     background: var(--white);
     border: 1.5px solid var(--pop-line);
-    box-shadow: 8px 9px 0 var(--sunny-yellow);
+    box-shadow: 0 18px 38px rgba(112, 88, 105, .10);
     overflow: hidden;
 }
 
@@ -941,7 +940,7 @@ select:focus {
     border-top: 9px solid var(--music-color);
     border-radius: 24px;
     background: var(--white);
-    box-shadow: 8px 9px 0 var(--candy-pink);
+    box-shadow: 0 16px 34px rgba(147, 80, 117, .10);
     overflow: hidden;
 }
 
@@ -992,7 +991,7 @@ select:focus {
     border: 1.5px solid var(--pop-line);
     border-radius: 24px;
     background: var(--white);
-    box-shadow: 7px 8px 0 var(--soda-blue);
+    box-shadow: 0 15px 32px rgba(72, 125, 143, .10);
 }
 
 .study-dashboard-card,
@@ -1052,7 +1051,7 @@ select:focus {
     border: 1.5px solid var(--pop-line);
     border-radius: 24px;
     background: var(--white);
-    box-shadow: 7px 8px 0 var(--grape-purple);
+    box-shadow: 0 15px 32px rgba(107, 86, 145, .10);
 }
 
 .sale-region-card {
@@ -1144,7 +1143,7 @@ select:focus {
     border-top: 8px solid var(--candy-pink);
     border-radius: 24px;
     background: var(--cream);
-    box-shadow: 8px 9px 0 var(--soda-blue), 0 18px 50px rgba(64, 57, 77, 0.13);
+    box-shadow: 0 20px 48px rgba(64, 57, 77, .16);
     backdrop-filter: none;
 }
 
@@ -1239,9 +1238,9 @@ select:focus {
 .unassigned-section {
     background-image:
         linear-gradient(145deg,
-            color-mix(in srgb, var(--module-soft) 74%, white) 0%,
-            rgba(255, 255, 255, 0.96) 38%,
-            color-mix(in srgb, var(--module-contrast) 13%, white) 100%);
+            color-mix(in srgb, var(--module-soft) 84%, white) 0%,
+            rgba(255, 255, 255, 0.96) 48%,
+            color-mix(in srgb, var(--module-contrast) 24%, white) 100%);
     border-color: color-mix(in srgb, var(--module-color) 22%, var(--border-soft));
     box-shadow: 0 16px 36px color-mix(in srgb, var(--module-color) 10%, rgba(64, 57, 77, 0.05));
 }
@@ -1254,8 +1253,7 @@ select:focus {
 .repo-editor,
 .detail-inline-editor {
     background:
-        radial-gradient(circle at 100% 0, color-mix(in srgb, var(--module-third) 16%, transparent), transparent 34%),
-        linear-gradient(155deg, color-mix(in srgb, var(--module-soft) 72%, white), var(--cream) 52%, color-mix(in srgb, var(--module-contrast) 12%, white));
+        linear-gradient(150deg, color-mix(in srgb, var(--module-soft) 82%, white), var(--cream) 56%, color-mix(in srgb, var(--module-contrast) 22%, white));
     border: 1px solid color-mix(in srgb, var(--module-color) 26%, var(--border-soft));
     box-shadow: 0 24px 64px rgba(64, 57, 77, 0.16);
 }
@@ -1266,7 +1264,7 @@ select:focus {
 .study-dialog > form > header,
 .archive-modal-card > .modal-label,
 .repo-editor > header {
-    background: color-mix(in srgb, var(--module-soft) 72%, white);
+    background: linear-gradient(105deg, color-mix(in srgb, var(--module-color) 20%, white), color-mix(in srgb, var(--module-soft) 64%, white) 55%, color-mix(in srgb, var(--module-third) 20%, white));
 }
 
 .game-editor-tabs,
@@ -1292,7 +1290,7 @@ select:focus {
     padding: clamp(18px, 3vw, 30px);
     border: 1px solid color-mix(in srgb, var(--module-color) 18%, transparent);
     border-radius: 18px;
-    background: color-mix(in srgb, var(--module-soft) 48%, rgba(255, 255, 255, 0.88));
+    background: color-mix(in srgb, var(--module-soft) 62%, rgba(255, 255, 255, 0.92));
 }
 
 .game-editor-pane > :nth-child(even),

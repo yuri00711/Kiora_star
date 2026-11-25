@@ -4,7 +4,7 @@
   padding: 32px clamp(24px, 4vw, 52px) 29px;
   border: 0;
   box-shadow: inset 0 -5px 0 #f1abc8;
-  background: linear-gradient(110deg, #f2eaf9 0%, #fff8f6 58%, #eef8fa 100%);
+  background: linear-gradient(110deg, #f1ebfc 0%, #fff1e8 52%, #e8f8fa 100%);
 }
 .standalone-about .standalone-page-heading p { margin-bottom: 7px; font-size: 11px; letter-spacing: .08em; }
 .standalone-about .standalone-page-heading h1 {
@@ -32,9 +32,9 @@
   padding: 0 30px;
   border: 1px solid #e4dce7;
   border-radius: 19px;
-  background: #fffdfa;
-  box-shadow: 8px 8px 0 -1px #f4e8f1, 8px 8px 0 #dcd0e0,
-              16px 16px 0 -1px #f0f3f7, 16px 16px 0 #dce4eb;
+  background: linear-gradient(155deg, #fffdfb 0%, #fff9fc 52%, #f7fcfe 100%);
+  box-shadow: 7px 7px 0 -1px #f4e8f1, 7px 7px 0 #e1d6e6,
+              14px 14px 0 -1px #f2f7f9, 14px 14px 0 #e1e9ef;
 }
 .standalone-about .about-profile-lead {
   display: grid;
@@ -78,7 +78,7 @@
   padding: 20px 22px;
   border: 1px solid #e6dff0;
   border-radius: 16px;
-  background: linear-gradient(135deg, #f6f0fb, #f9fbff 70%, #fff7ee);
+  background: linear-gradient(135deg, #f1eafa, #edfafb 66%, #fff1df);
 }
 .standalone-about .profile-sidebar-meta-row { min-width: 0; }
 .standalone-about .profile-sidebar-meta-heading { align-items: center; }
