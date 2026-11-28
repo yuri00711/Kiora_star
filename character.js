@@ -10,15 +10,19 @@
     const status = document.getElementById("character-status");
     const detail = document.getElementById("character-detail");
 
+    const showMissingCharacter = error => window.KioraUi.unavailable(status, {
+        error, title: "キャラクター記録が見つかりません", message: "ゲーム一覧から作品を探してください。",
+        back: { href: "games.html", label: "ゲーム一覧へ" }
+    });
     if (!id) {
-        status.textContent = "缺少角色档案 ID。";
+        showMissingCharacter();
         return;
     }
 
     await auth.initialize(db);
     const { data: character, error } = await db.from("characters").select("*").eq("id", id).maybeSingle();
     if (error || !character) {
-        status.textContent = error?.message || "这条角色档案不存在。";
+        showMissingCharacter(error);
         return;
     }
 

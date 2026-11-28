@@ -9,6 +9,7 @@
     const esc = (value) => common.escapeHtml(String(value ?? ""));
     const STUDY_PHONE_PDF_QUERY = "(max-width: 520px)";
     const studyPdfResizeObservers = [];
+    let savingAptitudeAnswer = false;
     const tables = Object.freeze({
         practices: "study_practices", files: "study_files", aptitude_answers: "study_aptitude_answers",
         answer_keys: "study_answer_keys", mistakes: "study_mistakes", mistake_attempts: "study_mistake_attempts",
@@ -87,13 +88,14 @@
 
     function setView(view, updateHash = true) {
         if (!$( `#study-view-${view}`)) return;
+        const initialHome = !updateHash && view === "home";
         state.view = view;
         $$(".study-view").forEach((section) => { section.hidden = section.dataset.view !== view; });
         $$('[data-study-view]').forEach((button) => button.setAttribute("aria-current", button.dataset.studyView === view ? "page" : "false"));
         if (updateHash) history.replaceState(history.state, "", `#${view}`);
         if (view === "calendar") renderCalendar(); if (view === "practice") renderPractices();
         if (view === "mistakes") renderMistakes(); if (view === "revisions") renderRevisions(); if (view === "notes") renderNotes();
-        window.scrollTo({ top: $(".study-index").offsetTop - 80, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        if (!initialHome) window.scrollTo({ top: Math.max(0, $(".study-index").offsetTop - 80), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     }
 
     function renderAll() { renderHome(); renderCalendar(); renderPractices(); renderMistakes(); renderRevisions(); renderNotes(); }
@@ -123,7 +125,9 @@
         $("#study-calendar-grid").innerHTML = Array.from({ length: 42 }, (_, index) => {
             const day = new Date(start); day.setDate(start.getDate() + index); const key = isoDate(day);
             const activities = state.activities.filter((item) => String(item.activity_at).slice(0,10) === key);
-            return `<button type="button" class="study-calendar-day ${day.getMonth() !== date.getMonth() ? "other" : ""} ${key === isoDate() ? "today" : ""} ${key === isoDate(state.selectedDay) ? "selected" : ""}" data-date="${key}"><span class="day-number">${day.getDate()}</span><span class="day-stars">${"✦".repeat(Math.min(activities.length, 5))}</span></button>`;
+            const today = key === isoDate();
+            const selected = key === isoDate(state.selectedDay);
+            return `<button type="button" class="study-calendar-day ${day.getMonth() !== date.getMonth() ? "other" : ""} ${today ? "today" : ""} ${selected ? "selected" : ""}" data-date="${key}" aria-pressed="${selected}" ${today ? 'aria-current="date"' : ""} aria-label="${key}、${activities.length} 件"><span class="day-number">${day.getDate()}</span><span class="day-stars">${activities.length ? `${activities.length}件` : ""}</span></button>`;
         }).join("");
         renderDay();
     }
@@ -162,12 +166,15 @@
         disconnectStudyPdfResizeObservers();
         state.activePractice = practice;
         const detail = $("#study-practice-detail");
+        if (detail.dataset.practiceId !== id) detail.dataset.question = "1";
+        detail.dataset.practiceId = id;
         setPracticeDetailMode(true);
         detail.innerHTML = `<button class="study-text-button study-back-button" type="button" data-action="close-practice">← 練習一覧へ</button>${empty("練習を開いています…")}`;
         window.scrollTo({ top: Math.max($("#study-view-practice").offsetTop - 84, 0), behavior: "auto" });
         status("練習を開いています…");
         const entities = practice.practice_type === "aptitude" ? ["files","aptitude_answers","answer_keys"] : ["files","shenlun_questions"];
         const results = await Promise.all(entities.map((entity) => list(entity, { filters:{ practice_id:id }, limit:500 })));
+        if (state.activePractice !== practice) return;
         if (results.some((result) => result.error)) {
             status("この練習を開けませんでした。", true);
             detail.innerHTML = `<button class="study-text-button study-back-button" type="button" data-action="close-practice">← 練習一覧へ</button>${empty("この練習を開けませんでした。")}`;
@@ -180,10 +187,15 @@
 
     async function paperMarkup(files) {
         const paper = files.find((file) => ["paper","material"].includes(file.file_kind));
-        if (!paper) return `<div class="study-empty">No paper uploaded yet.</div>`;
-        const url = await getSignedUrl(paper.storage_path); if (!url) return `<div class="study-empty study-error">Paper unavailable.</div>`;
-        if (paper.mime_type === "application/pdf") return `<div class="study-pdf-document" data-pdf-url="${esc(url)}"><p class="study-pdf-loading" role="status">Loading PDF…</p></div>`;
-        return paper.mime_type.startsWith("image/") ? `<img src="${esc(url)}" alt="Practice paper">` : `<iframe src="${esc(url)}#toolbar=1" title="Practice paper"></iframe>`;
+        if (!paper) return empty("問題用紙はまだありません。");
+        const url = await getSignedUrl(paper.storage_path);
+        if (!url) return `<div class="study-empty study-error">問題用紙を開けませんでした。</div>`;
+        if (paper.mime_type === "application/pdf") return `<div class="study-pdf-tools" hidden>
+            <label>ページ <select data-study-pdf-page aria-label="表示するページ"></select></label>
+            <label>表示 <select data-study-pdf-zoom aria-label="用紙の拡大率"><option value="1">幅に合わせる</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+            <a class="study-pdf-answer-jump" href="#study-aptitude-controls">解答へ ↓</a>
+        </div><div class="study-pdf-document" data-pdf-url="${esc(url)}"><p class="study-pdf-loading" role="status">PDF を読み込んでいます…</p></div>`;
+        return paper.mime_type.startsWith("image/") ? `<img src="${esc(url)}" alt="問題用紙">` : `<iframe src="${esc(url)}#toolbar=1" title="問題用紙"></iframe>`;
     }
 
     function disconnectStudyPdfResizeObservers() {
@@ -214,9 +226,10 @@
             const availableWidth = phone
                 ? studyPdfContentWidth(container)
                 : Math.max(container.clientWidth || baseViewport.width, 320);
+            const zoom = Number(container.dataset?.pdfZoom) || 1;
             const displayScale = phone
-                ? availableWidth / baseViewport.width
-                : Math.min(2, availableWidth / baseViewport.width);
+                ? (availableWidth / baseViewport.width) * zoom
+                : Math.min(2, availableWidth / baseViewport.width) * zoom;
             const displayViewport = page.getViewport({ scale: displayScale });
 
             // On phones DPR only increases backing-store resolution. The CSS size stays
@@ -231,7 +244,7 @@
 
             canvas.width = Math.floor(renderViewport.width);
             canvas.height = Math.floor(renderViewport.height);
-            if (phone) {
+            if (phone || zoom > 1) {
                 figure.style.width = `${displayViewport.width}px`;
                 canvas.style.width = `${displayViewport.width}px`;
                 canvas.style.height = "auto";
@@ -246,7 +259,7 @@
                 });
             }
 
-            caption.textContent = `PAGE ${String(pageNumber).padStart(2, "0")} / ${String(pdf.numPages).padStart(2, "0")}`;
+            caption.textContent = `${pageNumber} / ${pdf.numPages} ページ`;
             figure.append(canvas, caption);
             container.append(figure);
             await page.render({
@@ -289,8 +302,42 @@
             await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs", "pdfjsLib", true);
             for (const container of documents) {
                 const pdf = await window.pdfjsLib.getDocument(container.dataset.pdfUrl).promise;
+                if (!container.isConnected) continue;
                 await renderPdfPages(container, pdf);
+                if (!container.isConnected) continue;
                 observePhonePdfWidth(container, pdf);
+                const tools = container.previousElementSibling;
+                if (!tools?.matches(".study-pdf-tools")) continue;
+                const page = $("[data-study-pdf-page]", tools);
+                const zoom = $("[data-study-pdf-zoom]", tools);
+                page.replaceChildren(...Array.from({ length: pdf.numPages }, (_, index) => new Option(`${index + 1} / ${pdf.numPages}`, index + 1)));
+                const reader = tools.parentElement;
+                const jump = () => {
+                    const figure = container.children[Number(page.value) - 1];
+                    if (!figure) return;
+                    const offset = figure.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+                    reader.scrollTo({ top: reader.scrollTop + offset - tools.offsetHeight, behavior: "instant" });
+                };
+                page.addEventListener("change", jump);
+                zoom.addEventListener("change", async () => {
+                    page.disabled = true;
+                    zoom.disabled = true;
+                    container.dataset.pdfZoom = zoom.value;
+                    try {
+                        await renderPdfPages(container, pdf);
+                        jump();
+                    } catch (error) {
+                        container.textContent = "PDF の表示を更新できませんでした。";
+                    } finally {
+                        page.disabled = false;
+                        zoom.disabled = false;
+                    }
+                });
+                $(".study-pdf-answer-jump", tools).addEventListener("click", (event) => {
+                    event.preventDefault();
+                    $("#study-aptitude-controls", root)?.scrollIntoView({ block: "center" });
+                });
+                tools.hidden = false;
             }
         } catch (error) {
             documents.forEach((container) => { container.innerHTML = `<p class="study-empty study-error">PDFを読み込めませんでした。${esc(error.message || "")}</p>`; });
@@ -302,7 +349,7 @@
             const selected = answer?.answer === option;
             return `<button type="button" data-answer="${option}" class="${selected ? "active" : ""}" aria-label="第 ${current} 問で ${option} を選ぶ" aria-pressed="${selected}" ${writable ? "" : "disabled"}>${option}</button>`;
         }).join("");
-        return `<div class="study-mobile-answer-center"><span class="study-current-question">第 ${current} 問</span><div class="study-answer-options">${options}</div></div><div class="study-mobile-answer-nav"><button type="button" data-answer-nav="prev" aria-label="前の問題" ${current <= 1 ? "disabled" : ""}>‹</button><button type="button" data-answer-nav="next" aria-label="次の問題" ${current >= total ? "disabled" : ""}>›</button></div>`;
+        return `<div class="study-mobile-answer-center"><span class="study-current-question">第 ${current} 問 <small>/ ${total} 問</small></span><div class="study-answer-options">${options}</div></div><div class="study-mobile-answer-nav"><button type="button" data-answer-nav="prev" aria-label="前の問題" ${current <= 1 ? "disabled" : ""}>‹</button><button type="button" data-action="open-answer-sheet">解答一覧</button><button type="button" data-answer-nav="next" aria-label="次の問題" ${current >= total ? "disabled" : ""}>›</button></div>${writable ? `<div class="study-mini-actions"><button type="button" data-action="clear-answer" ${answer?.answer ? "" : "disabled"}>答えを消す</button><button type="button" data-action="toggle-flag">${answer?.flagged ? "印を外す" : "印をつける"}</button></div>` : ""}`;
     }
 
     async function renderAptitude(practice, data) {
@@ -311,12 +358,25 @@
         const answers = new Map(data.aptitude_answers.map((item)=>[item.question_number,item])); const answer = answers.get(current);
         detail._studyData = data;
         const writable = state.writable;
-        detail.innerHTML = `<button class="study-text-button study-back-button" type="button" data-action="close-practice">← 練習一覧へ</button><div class="study-detail-toolbar"><div><p class="study-kicker">適性試験 / ${esc(statusLabel(practice.status))}</p><h3>${esc(practice.title)}</h3></div><div class="study-action-row">${writable ? '<button class="study-secondary" data-action="upload-paper">問題用紙を追加</button><button class="study-secondary" data-action="import-key">解答を取り込む</button><button class="study-primary" data-action="finish-practice">結果</button>' : ""}</div></div><div class="study-paper-workspace"><div class="study-paper-reader">${await paperMarkup(data.files)}</div><aside class="study-answer-panel">${answerPanel(current,total,answer,writable)}</aside></div><div class="study-mobile-dock">${mobileAnswerControls(current,total,answer,writable)}</div>`;
+        const markup = await paperMarkup(data.files);
+        if (state.activePractice !== practice) return;
+        detail.innerHTML = `<button class="study-text-button study-back-button" type="button" data-action="close-practice">← 練習一覧へ</button>
+            <div class="study-detail-toolbar"><div><p class="study-kicker">適性試験 / ${esc(statusLabel(practice.status))}</p><h3>${esc(practice.title)}</h3></div><div class="study-action-row">${writable ? '<button class="study-secondary" data-action="upload-paper">問題用紙を追加</button><button class="study-secondary" data-action="import-key">解答を取り込む</button><button class="study-primary" data-action="finish-practice">結果</button>' : ""}</div></div>
+            <p class="study-answer-progress" role="status"></p>
+            <div class="study-paper-workspace"><div class="study-paper-reader">${markup}</div><aside class="study-answer-panel">${answerPanel(current,total,answer,writable)}</aside></div>
+            <div id="study-aptitude-controls" class="study-mobile-dock">${mobileAnswerControls(current,total,answer,writable)}</div>`;
+        updateAptitudeControls();
         await renderPdfDocuments(detail);
     }
 
     function answerPanel(current,total,answer,writable) {
-        return `<p class="study-kicker">問題</p><p class="study-question-count">${String(current).padStart(3,"0")} / ${String(total).padStart(3,"0")}</p><p class="study-current-question">第 ${current} 問</p><div class="study-answer-options">${["A","B","C","D"].map(option=>`<button type="button" data-answer="${option}" class="${answer?.answer===option?"active":""}" ${writable?"":"disabled"}>${option}</button>`).join("")}</div><div class="study-answer-nav"><button type="button" data-answer-nav="prev">← 前へ</button><button type="button" data-answer-nav="next">次へ →</button></div><div class="study-mini-actions"><button type="button" data-action="clear-answer">答えを消す</button><button type="button" data-action="toggle-flag">${answer?.flagged?"印を外す":"印をつける"}</button><button type="button" data-action="open-answer-sheet">解答一覧</button><label><input type="checkbox" data-auto-advance ${practiceAutoAdvance()?"checked":""}> 自動で次へ</label></div>`;
+        const options = ["A", "B", "C", "D"].map((option) => {
+            const selected = answer?.answer === option;
+            return `<button type="button" data-answer="${option}" class="${selected ? "active" : ""}" aria-pressed="${selected}" ${writable ? "" : "disabled"}>${option}</button>`;
+        }).join("");
+        return `<p class="study-current-question">第 ${current} 問 <small>/ ${total} 問</small></p><div class="study-answer-options">${options}</div>
+            <div class="study-answer-nav"><button type="button" data-answer-nav="prev" ${current <= 1 ? "disabled" : ""}>← 前へ</button><button type="button" data-answer-nav="next" ${current >= total ? "disabled" : ""}>次へ →</button></div>
+            <div class="study-mini-actions"><button type="button" data-action="open-answer-sheet">解答一覧</button>${writable ? `<button type="button" data-action="clear-answer" ${answer?.answer ? "" : "disabled"}>答えを消す</button><button type="button" data-action="toggle-flag">${answer?.flagged ? "印を外す" : "印をつける"}</button><label><input type="checkbox" data-auto-advance ${practiceAutoAdvance() ? "checked" : ""}> 自動で次へ</label>` : ""}</div>`;
     }
     function updateAptitudeControls() {
         const detail = $("#study-practice-detail");
@@ -330,16 +390,42 @@
         if (panel) panel.innerHTML = answerPanel(current, total, answer, state.writable);
         const mobileDock = $(".study-mobile-dock", detail);
         if (mobileDock) mobileDock.innerHTML = mobileAnswerControls(current, total, answer, state.writable);
+        const progress = $(".study-answer-progress", detail);
+        if (progress) progress.textContent = `回答済み ${data.aptitude_answers.filter((item) => item.answer).length} / ${total} 問`;
     }
     function practiceAutoAdvance(){ return state.activePractice?.auto_advance !== false; }
 
     async function saveAptitudeAnswer(value, changes = {}) {
-        const detail=$("#study-practice-detail"), data=detail._studyData, question=Number(detail.dataset.question), existing=data.aptitude_answers.find((item)=>item.question_number===question);
-        const payload={practice_id:state.activePractice.id,question_number:question,answer:value ?? existing?.answer ?? null,flagged:changes.flagged ?? existing?.flagged ?? false};
-        const result=await upsert("aptitude_answers",payload,existing?.id||null); if(result.error){status(`答えを保存できませんでした：${result.error.message}`,true);return;}
-        if(existing) Object.assign(existing,result.data); else data.aptitude_answers.push(result.data);
-        if(changes.advance && practiceAutoAdvance() && question<(state.activePractice.total_questions||1)) detail.dataset.question=question+1;
-        updateAptitudeControls();
+        if (!state.writable || savingAptitudeAnswer || !state.activePractice) return;
+        const practice = state.activePractice;
+        const detail = $("#study-practice-detail");
+        const data = detail._studyData;
+        const question = Number(detail.dataset.question);
+        const existing = data.aptitude_answers.find((item) => item.question_number === question);
+        const payload = {
+            practice_id: practice.id, question_number: question,
+            answer: value === undefined ? existing?.answer ?? null : value,
+            flagged: changes.flagged ?? existing?.flagged ?? false
+        };
+        const activeControls = $$("[data-answer]:not(:disabled), [data-answer-nav]:not(:disabled)", detail);
+        activeControls.forEach((button) => { button.disabled = true; });
+        savingAptitudeAnswer = true;
+        try {
+            const result = await upsert("aptitude_answers", payload, existing?.id || null);
+            if (result.error) throw result.error;
+            if (existing) Object.assign(existing, result.data);
+            else data.aptitude_answers.push(result.data);
+            if (state.activePractice !== practice || detail._studyData !== data) return;
+            const total = practice.total_questions || Math.max(data.answer_keys.length, 1);
+            if (changes.advance && practiceAutoAdvance() && question < total) detail.dataset.question = question + 1;
+            updateAptitudeControls();
+            status("");
+        } catch (error) {
+            status(`答えを保存できませんでした：${error.message}`, true);
+        } finally {
+            savingAptitudeAnswer = false;
+            activeControls.forEach((button) => { button.disabled = false; });
+        }
     }
 
     function showAnswerSheet() {
@@ -662,21 +748,21 @@ async function renderShenlun(practice, data) {
                                                 class="study-secondary"
                                                 data-action="save-shenlun-answer"
                                             >
-                                                SAVE DRAFT
+                                                下書きを保存
                                             </button>
 
                                             <button
                                                 class="study-secondary"
                                                 data-action="import-reference"
                                             >
-                                                IMPORT REFERENCE TEXT
+                                                参考答案のテキストを取り込む
                                             </button>
 
                                             <button
                                                 class="study-primary"
                                                 data-action="review-shenlun"
                                             >
-                                                SUBMIT FOR KIORA REVIEW
+                                                Kiora に添削を依頼
                                             </button>
 
                                         </div>
@@ -702,7 +788,7 @@ async function renderShenlun(practice, data) {
 
                                         <div>
                                             <p class="study-kicker">
-                                                REFERENCE ANSWER
+                                                参考答案
                                             </p>
 
                                             <h4>
@@ -1490,17 +1576,11 @@ async function openShenlunRegionSelector({
 
             <div>
                 <p class="study-kicker">
-                    SHENLUN / ${esc(label)}
+                    申論
                 </p>
 
                 <h2>
-                    Select ${
-                        esc(
-                            label === "ANSWER"
-                                ? "Answer"
-                                : "Question"
-                        )
-                    } Area
+                    ${label === "ANSWER" ? "答案の範囲を選ぶ" : "問題の範囲を選ぶ"}
                 </h2>
             </div>
 
@@ -1520,7 +1600,7 @@ async function openShenlunRegionSelector({
             <div class="study-crop-controls">
 
                 <label>
-                    PAGE
+                    ページ
 
                     <input
                         id="study-crop-page"
@@ -1539,7 +1619,7 @@ async function openShenlunRegionSelector({
                     id="study-crop-load"
                     type="button"
                 >
-                    LOAD PAGE
+                    ページを表示
                 </button>
 
 
@@ -1550,7 +1630,7 @@ async function openShenlunRegionSelector({
                         data-crop-jump="top"
                         type="button"
                     >
-                        TOP
+                        上部
                     </button>
 
                     <button
@@ -1558,7 +1638,7 @@ async function openShenlunRegionSelector({
                         data-crop-jump="middle"
                         type="button"
                     >
-                        MIDDLE
+                        中央
                     </button>
 
                     <button
@@ -1566,7 +1646,7 @@ async function openShenlunRegionSelector({
                         data-crop-jump="bottom"
                         type="button"
                     >
-                        BOTTOM
+                        下部
                     </button>
 
                 </div>
@@ -1577,7 +1657,7 @@ async function openShenlunRegionSelector({
                     id="study-crop-select"
                     type="button"
                 >
-                    SELECT AREA
+                    範囲を選択
                 </button>
 
 
@@ -1587,17 +1667,14 @@ async function openShenlunRegionSelector({
                     type="button"
                     disabled
                 >
-                    ADD AREA
+                    範囲を追加
                 </button>
 
             </div>
 
 
             <p id="study-crop-hint">
-                Choose a page,
-                press SELECT AREA,
-                then drag.
-                Add as many areas as you need.
+                ページを表示し、「範囲を選択」を押してからドラッグしてください。複数の範囲を追加できます。
             </p>
 
 
@@ -1629,7 +1706,7 @@ async function openShenlunRegionSelector({
                     id="study-crop-clear"
                     type="button"
                 >
-                    CLEAR ALL
+                    すべて解除
                 </button>
 
                 <button
@@ -1637,7 +1714,7 @@ async function openShenlunRegionSelector({
                     id="study-crop-done"
                     type="button"
                 >
-                    DONE
+                    選択を確定
                 </button>
 
             </div>
@@ -1679,6 +1756,7 @@ async function openShenlunRegionSelector({
      * 显示当前已经加入的框选区域。
      */
     const renderRegionList = () => {
+        $("#study-crop-done", sheet).disabled = working.length === 0;
         listNode.innerHTML =
             working.length
                 ? working
@@ -1699,7 +1777,7 @@ async function openShenlunRegionSelector({
                                           "0"
                                       )}
                                       ·
-                                      PAGE
+                                      ページ
                                       ${String(
                                           region.page ||
                                               1
@@ -1713,7 +1791,7 @@ async function openShenlunRegionSelector({
                                       type="button"
                                       data-remove-region="${index}"
                                   >
-                                      REMOVE
+                                      削除
                                   </button>
 
                               </div>
@@ -1722,7 +1800,7 @@ async function openShenlunRegionSelector({
                       .join("")
                 : `
                     <p>
-                        No areas selected yet.
+                        範囲はまだ選択されていません。
                     </p>
                 `;
 
@@ -1763,7 +1841,7 @@ async function openShenlunRegionSelector({
             addButton.disabled = true;
 
             selectButton.textContent =
-                "SELECT AREA";
+                "範囲を選択";
 
             selectButton.classList.remove(
                 "active"
@@ -1778,6 +1856,7 @@ async function openShenlunRegionSelector({
 
 
             let canvas;
+            let renderedPage = 1;
 
 
             if (
@@ -1813,6 +1892,7 @@ async function openShenlunRegionSelector({
 
                 pageInput.value =
                     pageNumber;
+                renderedPage = pageNumber;
 
 
                 const page =
@@ -1907,15 +1987,9 @@ async function openShenlunRegionSelector({
             canvas.className =
                 "study-crop-canvas";
 
+            if (!sheet.open || !stage.isConnected) return;
+            stage.dataset.paperPage = renderedPage;
             stage.append(canvas);
-
-
-            await new Promise(
-                (resolve) =>
-                    requestAnimationFrame(
-                        resolve
-                    )
-            );
 
 
             /*
@@ -1960,10 +2034,10 @@ async function openShenlunRegionSelector({
 
                         selectButton.textContent =
                             selecting
-                                ? "CANCEL SELECT"
+                                ? "選択をやめる"
                                 : stage._selection
                                     ? "RESELECT"
-                                    : "SELECT AREA";
+                                    : "範囲を選択";
 
 
                         hint.textContent =
@@ -1971,7 +2045,7 @@ async function openShenlunRegionSelector({
                                 ? "Selecting… keep holding. You can use the mouse wheel or drag near the top/bottom edge to continue scrolling."
                                 : stage._selection
                                     ? "Area selected. Press ADD AREA, or RESELECT."
-                                    : "Choose a page, then press SELECT AREA.";
+                                    : "ページを表示し、範囲を選択してください。";
                     }
                 });
         };
@@ -1980,8 +2054,7 @@ async function openShenlunRegionSelector({
     /*
      * LOAD PAGE
      */
-    $("#study-crop-load").onclick =
-        renderPage;
+    const loadPage = wireCropPageLoader(sheet, stage, renderPage);
 
 
     /*
@@ -2069,10 +2142,7 @@ async function openShenlunRegionSelector({
 
         working.push({
 
-            page:
-                Number(
-                    pageInput.value
-                ) || 1,
+            page: Number(stage.dataset.paperPage) || 1,
 
             crop_x:
                 selection.crop_x,
@@ -2094,7 +2164,7 @@ async function openShenlunRegionSelector({
 
 
         hint.textContent =
-            "Area added. Change PAGE and LOAD PAGE if you need another page, or select another area on this page.";
+            "範囲を追加しました。このページで続けるか、別のページを表示して選択できます。";
     };
 
 
@@ -2124,7 +2194,7 @@ async function openShenlunRegionSelector({
 
             if (!working.length) {
                 return status(
-                    `Select at least one ${label.toLowerCase()} area.`,
+                    "範囲を1つ以上選択してください。",
                     true
                 );
             }
@@ -2168,7 +2238,7 @@ async function openShenlunRegionSelector({
 
     renderRegionList();
 
-    await renderPage();
+    await loadPage();
 }
 
 
@@ -2202,7 +2272,7 @@ async function addShenlunQuestion() {
 
     if (!material) {
         return status(
-            "Upload the Shenlun PDF before adding questions.",
+            "問題を追加するには、申論の PDF を先にアップロードしてください。",
             true
         );
     }
@@ -2222,12 +2292,12 @@ async function addShenlunQuestion() {
 
     $("#study-editor-title")
         .textContent =
-        "New Shenlun Question";
+        "申論の問題を追加";
 
 
     $("#study-editor-kicker")
         .textContent =
-        "QUESTION SETUP";
+        "問題の設定";
 
 
     $("#study-editor-message")
@@ -2250,7 +2320,7 @@ async function addShenlunQuestion() {
                 <label
                     for="study-field-question_number"
                 >
-                    QUESTION NUMBER
+                    問題番号
                 </label>
 
                 <input
@@ -2271,7 +2341,7 @@ async function addShenlunQuestion() {
                 <label
                     for="study-field-question_type"
                 >
-                    TYPE
+                    種類
                 </label>
 
                 <select
@@ -2293,7 +2363,7 @@ async function addShenlunQuestion() {
             >
 
                 <label>
-                    QUESTION
+                    問題の範囲
                 </label>
 
 
@@ -2304,7 +2374,7 @@ async function addShenlunQuestion() {
                     <span
                         id="study-shenlun-question-count"
                     >
-                        0 areas selected
+                        0 件選択済み
                     </span>
 
 
@@ -2313,7 +2383,7 @@ async function addShenlunQuestion() {
                         id="study-select-question-regions"
                         type="button"
                     >
-                        SELECT QUESTION
+                        問題の範囲を選ぶ
                     </button>
 
                 </div>
@@ -2330,7 +2400,7 @@ async function addShenlunQuestion() {
             >
 
                 <label>
-                    ANSWER
+                    答案の範囲
                 </label>
 
 
@@ -2341,7 +2411,7 @@ async function addShenlunQuestion() {
                     <span
                         id="study-shenlun-answer-count"
                     >
-                        0 areas selected
+                        0 件選択済み
                     </span>
 
 
@@ -2350,7 +2420,7 @@ async function addShenlunQuestion() {
                         id="study-select-answer-regions"
                         type="button"
                     >
-                        SELECT ANSWER
+                        答案の範囲を選ぶ
                     </button>
 
                 </div>
@@ -2363,20 +2433,12 @@ async function addShenlunQuestion() {
 
         $("#study-shenlun-question-count")
             .textContent =
-            `${questionRegions.length} area${
-                questionRegions.length === 1
-                    ? ""
-                    : "s"
-            } selected`;
+            `${questionRegions.length} 件選択済み`;
 
 
         $("#study-shenlun-answer-count")
             .textContent =
-            `${answerRegions.length} area${
-                answerRegions.length === 1
-                    ? ""
-                    : "s"
-            } selected`;
+            `${answerRegions.length} 件選択済み`;
     };
 
 
@@ -2577,7 +2639,7 @@ async function addShenlunQuestion() {
     if (button) {
         button.disabled = true;
         button.textContent =
-            "KIORA IS REVIEWING…";
+            "Kiora が添削しています…";
     }
 
     status(
@@ -2593,7 +2655,7 @@ async function addShenlunQuestion() {
         if (button) {
             button.disabled = false;
             button.textContent =
-                "SUBMIT FOR KIORA REVIEW";
+                "Kiora に添削を依頼";
         }
 
         status(
@@ -2791,6 +2853,27 @@ async function addShenlunQuestion() {
         document.head.append(style);
     }
 
+    function wireCropPageLoader(sheet, stage, renderPage) {
+        const loadButton = $("#study-crop-load", sheet);
+        const selectButton = $("#study-crop-select", sheet);
+        const load = async () => {
+            loadButton.disabled = true;
+            selectButton.disabled = true;
+            stage.setAttribute("aria-busy", "true");
+            try {
+                await renderPage();
+                selectButton.disabled = !$("canvas", stage);
+            } catch (_) {
+                stage.innerHTML = '<p class="study-empty study-error">用紙を開けませんでした。もう一度お試しください。</p>';
+            } finally {
+                stage.removeAttribute("aria-busy");
+                loadButton.disabled = false;
+            }
+        };
+        loadButton.onclick = load;
+        return load;
+    }
+
     async function openCropEditor(item) {
         ensureStudyCropStyles();
 
@@ -2889,6 +2972,7 @@ async function addShenlunQuestion() {
             scroll.scrollLeft = 0;
 
             let canvas;
+            let renderedPage = 1;
 
             if (file.mime_type === "application/pdf") {
                 await loadScript(
@@ -2906,6 +2990,7 @@ async function addShenlunQuestion() {
                     pdf.numPages
                 );
                 pageInput.value = pageNumber;
+                renderedPage = pageNumber;
 
                 const page = await pdf.getPage(pageNumber);
                 const viewport = page.getViewport({ scale: 2 });
@@ -2936,9 +3021,9 @@ async function addShenlunQuestion() {
             }
 
             canvas.className = "study-crop-canvas";
+            if (!sheet.open || !stage.isConnected) return;
+            stage.dataset.paperPage = renderedPage;
             stage.append(canvas);
-
-            await new Promise((resolve) => requestAnimationFrame(resolve));
 
             controller = installCropSelection({
                 stage,
@@ -2971,7 +3056,7 @@ async function addShenlunQuestion() {
             });
         };
 
-        $("#study-crop-load").onclick = renderPage;
+        const loadPage = wireCropPageLoader(sheet, stage, renderPage);
 
         $$("[data-crop-jump]", sheet).forEach((button) => {
             button.onclick = () => {
@@ -3001,31 +3086,27 @@ async function addShenlunQuestion() {
 
         saveButton.onclick = async () => {
             const selection = stage._selection;
-            if (!selection) return;
-
-            const result = await upsert(
-                "mistakes",
-                mistakeData(item, {
-                    paper_page: Number(pageInput.value) || 1,
+            if (!selection || saveButton.disabled) return;
+            const loadButton = $("#study-crop-load", sheet);
+            saveButton.disabled = selectButton.disabled = loadButton.disabled = true;
+            hint.textContent = "範囲を保存しています…";
+            try {
+                const result = await upsert("mistakes", mistakeData(item, {
+                    paper_page: Number(stage.dataset.paperPage) || 1,
                     crop_x: selection.crop_x,
                     crop_y: selection.crop_y,
                     crop_width: selection.crop_width,
                     crop_height: selection.crop_height
-                }),
-                item.id
-            );
-
-            if (result.error) {
-                return status(result.error.message, true);
+                }), item.id);
+                if (result.error) throw result.error;
+                clearCropCache();
+                Object.assign(item, result.data);
+                if (sheet.open && stage.isConnected) sheet.close();
+                renderMistakes();
+            } catch (_) {
+                hint.textContent = "範囲を保存できませんでした。もう一度お試しください。";
+                saveButton.disabled = selectButton.disabled = loadButton.disabled = false;
             }
-
-            clearCropCache();
-            Object.assign(item, result.data);
-
-            controller?.destroy();
-            controller = null;
-            $("#study-sheet").close();
-            renderMistakes();
         };
 
         sheet.addEventListener(
@@ -3037,7 +3118,7 @@ async function addShenlunQuestion() {
             { once: true }
         );
 
-        await renderPage();
+        await loadPage();
     }
 
     function installCropSelection({
@@ -3315,7 +3396,8 @@ async function addShenlunQuestion() {
         const viewButton=event.target.closest("[data-study-view],[data-open-view]");if(viewButton){setView(viewButton.dataset.studyView||viewButton.dataset.openView);return;}
         const day=event.target.closest("[data-calendar-day]");if(day){state.selectedDay=new Date(state.calendarDate.getFullYear(),state.calendarDate.getMonth(),Number(day.dataset.calendarDay));setView("calendar");renderCalendar();return;}
         const calendarDay=event.target.closest(".study-calendar-day");if(calendarDay){state.selectedDay=new Date(`${calendarDay.dataset.date}T12:00:00`);renderCalendar();return;}
-        const practice=event.target.closest("[data-practice-id]");if(practice){openPractice(practice.dataset.practiceId);return;}
+        const practice = event.target.closest("button[data-practice-id]");
+        if (practice) { openPractice(practice.dataset.practiceId); return; }
         const filter=event.target.closest("[data-practice-filter]");if(filter){state.practiceFilter=filter.dataset.practiceFilter;$$('[data-practice-filter]').forEach(x=>x.classList.toggle("active",x===filter));renderPractices();return;}
         const subject=event.target.closest("[data-mistake-subject]");if(subject){state.mistakeSubject=subject.dataset.mistakeSubject;renderMistakes();return;}
         const mistakeStatus=event.target.closest("[data-mistake-status]");if(mistakeStatus){state.mistakeStatus=mistakeStatus.dataset.mistakeStatus;$$('[data-mistake-status]').forEach(x=>x.classList.toggle("active",x===mistakeStatus));renderMistakes();return;}
@@ -3323,7 +3405,15 @@ async function addShenlunQuestion() {
         const row=event.target.closest(".study-mistake-index tr[data-id]");if(row){state.currentMistake=filteredMistakes().findIndex(x=>x.id===row.dataset.id);state.mistakeMode="card";renderMistakes();return;}
         const cardNav=event.target.closest("[data-card-nav]");if(cardNav){const items=filteredMistakes();state.currentMistake=(state.currentMistake+(cardNav.dataset.cardNav==="next"?1:-1)+items.length)%items.length;renderMistakeCard(items[state.currentMistake],items);return;}
         const answer=event.target.closest("[data-answer]");if(answer){await saveAptitudeAnswer(answer.dataset.answer,{advance:!answer.closest(".study-mobile-dock")});return;}
-        const answerNav=event.target.closest("[data-answer-nav]");if(answerNav){const detail=$("#study-practice-detail"),total=state.activePractice.total_questions||1,current=Number(detail.dataset.question);detail.dataset.question=Math.min(Math.max(current+(answerNav.dataset.answerNav==="next"?1:-1),1),total);updateAptitudeControls();return;}
+        const answerNav = event.target.closest("[data-answer-nav]");
+        if (answerNav && state.activePractice) {
+            const detail = $("#study-practice-detail");
+            const total = state.activePractice.total_questions || Math.max(detail._studyData.answer_keys.length, 1);
+            const step = answerNav.dataset.answerNav === "next" ? 1 : -1;
+            detail.dataset.question = Math.min(Math.max(Number(detail.dataset.question) + step, 1), total);
+            updateAptitudeControls();
+            return;
+        }
         const sheetQuestion=event.target.closest("[data-sheet-question]");if(sheetQuestion){$("#study-practice-detail").dataset.question=sheetQuestion.dataset.sheetQuestion;$("#study-sheet").close();updateAptitudeControls();return;}
         const question=event.target.closest("[data-shenlun-question]");if(question){$("#study-practice-detail").dataset.questionId=question.dataset.shenlunQuestion;renderShenlun(state.activePractice,$("#study-practice-detail")._studyData);return;}
         const revisit=event.target.closest("[data-revisit-answer]");if(revisit){$$('[data-revisit-answer]').forEach(x=>x.classList.toggle("active",x===revisit));$("[data-action=submit-revisit]").disabled=false;return;}
@@ -3342,7 +3432,13 @@ async function addShenlunQuestion() {
         if(action==="start-revisit")renderMistakeCard(filteredMistakes()[state.currentMistake],filteredMistakes(),true);if(action==="submit-revisit")submitRevisit();if(action==="crop-mistake")openCropEditor(filteredMistakes()[state.currentMistake]);
         if(action==="save-mistake-reason")await saveMistakeReason(event.target.closest("[data-id]"));
         if(action==="master-mistake"){const item=filteredMistakes()[state.currentMistake];const result=await upsert("mistakes",{...Object.fromEntries(Object.entries(item).filter(([key])=>!["id","owner_id","created_at","updated_at"].includes(key))),status:"mastered"},item.id);if(!result.error){Object.assign(item,result.data);renderMistakes();}}
-        if(action==="delete-mistake"){const item=filteredMistakes()[state.currentMistake];if(confirm("このまちがい記録を削除しますか？")){const result=await remove("mistakes",item.id);if(!result.error){state.mistakes=state.mistakes.filter(x=>x.id!==item.id);renderMistakes();}}}
+        if (action === "delete-mistake") {
+            const item = filteredMistakes()[state.currentMistake];
+            if (!item || !await window.KioraUi.confirm("このまちがい記録を削除しますか？", { accept: "削除する", danger: true })) return;
+            const result = await remove("mistakes", item.id);
+            if (result.error) window.KioraUi.notify("まちがい記録を削除できませんでした。");
+            else { state.mistakes = state.mistakes.filter(record => record.id !== item.id); renderMistakes(); }
+        }
         if(action==="rewrite-revision")rewriteRevision(event.target.closest("[data-id]").dataset.id);
     });
     $("#study-calendar-prev").addEventListener("click",()=>{state.calendarDate=new Date(state.calendarDate.getFullYear(),state.calendarDate.getMonth()-1,1);renderCalendar();});
@@ -3350,7 +3446,13 @@ async function addShenlunQuestion() {
     $("#study-calendar-today").addEventListener("click",()=>{state.calendarDate=new Date();state.selectedDay=new Date();renderCalendar();});
     $("#study-sheet").addEventListener("submit",event=>{if(event.target.id==="answer-key-review-form"){event.preventDefault();confirmAnswerKey(event.target);}if(event.target.id==="archive-wrong-form"){event.preventDefault();archiveSelected(event.target);}});
     $("#study-practice-detail").addEventListener("change",async event=>{if(event.target.matches("[data-auto-advance]")){const p=state.activePractice;const result=await upsert("practices",{practice_type:p.practice_type,title:p.title,practice_date:p.practice_date,source:p.source,subject:p.subject,note:p.note,status:p.status,total_questions:p.total_questions,auto_advance:event.target.checked,is_public:p.is_public},p.id);if(!result.error)Object.assign(p,result.data);}});
-    $("#study-note-list").addEventListener("click",async event=>{const button=event.target.closest("[data-delete-note]");if(button&&confirm("このメモを削除しますか？")){const result=await remove("notes",button.dataset.deleteNote);if(!result.error){state.notes=state.notes.filter(x=>x.id!==button.dataset.deleteNote);renderNotes();}}});
+    $("#study-note-list").addEventListener("click", async event => {
+        const button = event.target.closest("[data-delete-note]");
+        if (!button || !await window.KioraUi.confirm("このメモを削除しますか？", { accept: "削除する", danger: true })) return;
+        const result = await remove("notes", button.dataset.deleteNote);
+        if (result.error) window.KioraUi.notify("メモを削除できませんでした。");
+        else { state.notes = state.notes.filter(record => record.id !== button.dataset.deleteNote); renderNotes(); }
+    });
 
     await auth.initialize(db); state.writable=auth.can("study:write");
     if(!state.writable) $$('[data-action="new-practice"],[data-action="quick-mistake"],[data-action="new-note"]').forEach(button=>button.remove());

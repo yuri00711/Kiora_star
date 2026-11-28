@@ -16,7 +16,7 @@
         content="Kiora Japan game sale observatory"
     >
 
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
 
     <link
         rel="stylesheet"
@@ -37,9 +37,13 @@
         rel="stylesheet"
         href="sale-region.css?v=20260920-5"
     >
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="sale-refined.css?v=20261128-2">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 
 
@@ -86,34 +90,34 @@
                 aria-label="Primary navigation"
             >
                 <a href="/">
-                    HOME
+                    ホーム
                 </a>
 
                 <a href="about.html">
-                    ABOUT
+                    わたしのこと
                 </a>
 
                 <a href="archive.html">
-                    ARCHIVE
+                    アーカイブ
                 </a>
 
                 <a href="games.html">
-                    GAMES
+                    ゲーム
                 </a>
 
                 <a
                     href="sale.html"
                     aria-current="page"
                 >
-                    SALE
+                    セール
                 </a>
 
                 <a href="writing.html">
-                    WRITING
+                    ノート
                 </a>
 
                 <a href="study.html">
-                    STUDY
+                    まなび
                 </a>
             </nav>
 
@@ -122,7 +126,7 @@
                 id="site-mobile-menu-button"
                 class="site-mobile-menu-button"
                 type="button"
-                aria-label="打开页面导航"
+                aria-label="ナビゲーションを切り替える"
                 aria-controls="site-mobile-menu"
                 aria-expanded="false"
             >
@@ -141,22 +145,22 @@
         >
             <a href="/">
                 <span>01</span>
-                HOME
+                ホーム
             </a>
 
             <a href="about.html">
                 <span>02</span>
-                ABOUT
+                わたしのこと
             </a>
 
             <a href="archive.html">
                 <span>03</span>
-                ARCHIVE
+                アーカイブ
             </a>
 
             <a href="games.html">
                 <span>04</span>
-                GAMES
+                ゲーム
             </a>
 
             <a
@@ -164,17 +168,17 @@
                 aria-current="page"
             >
                 <span>05</span>
-                SALE
+                セール
             </a>
 
             <a href="writing.html">
                 <span>06</span>
-                WRITING
+                ノート
             </a>
 
             <a href="study.html">
                 <span>07</span>
-                STUDY
+                まなび
             </a>
 
         </nav>
@@ -197,35 +201,22 @@
 
             <div>
 
-                <a
-                    class="sale-region-back"
-                    href="sale.html"
-                >
-                    ← SALE OBSERVATORY
-                </a>
-
-
                 <p>
-                    REGIONAL STORE / 02
+                    ニンテンドー eショップ
                 </p>
 
 
                 <h1>
-                    Japan
+                    日本のセール
                 </h1>
 
 
                 <span>
-                    Nintendo eShop Japan · JPY
+                    日本円 · JPY
                 </span>
 
             </div>
-
-
-            <div class="sale-region-heading-mark">
-                JP
-            </div>
-
+            <nav class="sale-market-nav" aria-label="セールの地域"><a href="sale.html">月間カレンダー</a><a href="sale-jp.html" aria-current="page">日本 · JPY</a><a href="sale-hk.html">香港 · HKD</a></nav>
         </header>
 
 
@@ -247,21 +238,17 @@
              WALLET
         ======================================= -->
 
-        <section class="sale-wallet">
+        <section class="sale-wallet" hidden>
 
             <div>
 
                 <p class="sale-kicker">
-                    STORE BALANCE
+                    ストア残高
                 </p>
 
                 <strong id="sale-wallet-balance">
                     —
                 </strong>
-
-                <span>
-                    AVAILABLE JPY
-                </span>
 
             </div>
 
@@ -273,12 +260,8 @@
                     type="button"
                     hidden
                 >
-                    EDIT BALANCE
+                    残高を編集
                 </button>
-
-                <a href="sale.html">
-                    OVERVIEW →
-                </a>
 
             </div>
 
@@ -297,11 +280,11 @@
                 <div>
 
                     <p class="sale-kicker">
-                        CONFIRMED SALE
+                        確定したセール
                     </p>
 
                     <h2>
-                        On sale now
+                        開催中のセール
                     </h2>
 
                 </div>
@@ -318,7 +301,7 @@
                         type="button"
                         hidden
                     >
-                        ＋ ADD SALE
+                        ＋ 価格記録を追加
                     </button>
 
                 </div>
@@ -336,7 +319,7 @@
 
 
         <!-- ======================================
-             FORECAST
+             予測
         ======================================= -->
 
         <section class="sale-region-section">
@@ -345,12 +328,10 @@
 
                 <div>
 
-                    <p class="sale-kicker">
-                        FORECAST
-                    </p>
+                    <p class="sale-kicker">推定</p>
 
                     <h2>
-                        Possible next sales
+                        今後のセール予測
                     </h2>
 
                 </div>
@@ -364,8 +345,7 @@
 
 
             <p class="sale-forecast-note">
-                Forecasts are estimates based on recorded sale history.
-                They are not confirmed store discounts.
+                過去の価格記録から、次にセールになる時期を予測しています。
             </p>
 
 
@@ -384,13 +364,13 @@
 
         <aside
             id="sale-selection-panel"
-            class="sale-selection-panel"
+            class="sale-selection-panel" hidden aria-label="選択したゲームの合計"
         >
 
             <div>
 
                 <p class="sale-kicker">
-                    SELECTED
+                    選択
                 </p>
 
                 <strong id="sale-selected-count">
@@ -398,7 +378,7 @@
                 </strong>
 
                 <span>
-                    GAMES
+                    本
                 </span>
 
             </div>
@@ -407,15 +387,15 @@
             <div>
 
                 <p class="sale-kicker">
-                    TOTAL
+                    合計
                 </p>
 
-                <strong id="sale-selected-total">
+                <strong id="sale-selected-total" aria-live="polite">
                     ¥0
                 </strong>
 
                 <span>
-                    CURRENT PRICE
+                    割引価格
                 </span>
 
             </div>
@@ -424,7 +404,7 @@
             <div>
 
                 <p class="sale-kicker">
-                    BALANCE AFTER PURCHASE
+                    購入後の残高
                 </p>
 
                 <strong id="sale-balance-after">
@@ -432,7 +412,7 @@
                 </strong>
 
                 <span id="sale-balance-note">
-                    SELECT GAMES TO CALCULATE
+                    
                 </span>
 
             </div>
@@ -442,7 +422,7 @@
                 id="sale-clear-selection"
                 type="button"
             >
-                CLEAR
+                解除
             </button>
 
         </aside>
@@ -470,11 +450,11 @@
                 <div>
 
                     <p>
-                        JP STORE
+                        日本 · JPY
                     </p>
 
                     <h2>
-                        Edit balance
+                        残高を編集
                     </h2>
 
                 </div>
@@ -493,7 +473,7 @@
             <label>
 
                 <span>
-                    JPY BALANCE
+                    残高（JPY）
                 </span>
 
                 <input
@@ -514,14 +494,14 @@
                     type="button"
                     data-close-dialog
                 >
-                    CANCEL
+                    キャンセル
                 </button>
 
                 <button
                     type="submit"
                     class="primary"
                 >
-                    SAVE
+                    保存
                 </button>
 
             </footer>
@@ -553,14 +533,14 @@
                 <h2>価格記録を追加</h2>
 
                 <span>
-                    Record a confirmed Nintendo eShop discount.
+                    ニンテンドー eショップで確認した価格を登録します。
                 </span>
             </div>
 
             <button
                 type="button"
                 data-close-dialog
-                aria-label="Close"
+                aria-label="閉じる"
             >
                 ×
             </button>
@@ -573,12 +553,11 @@
         <section class="sale-dialog-section">
 
             <div class="sale-dialog-section-title">
-                <span>01</span>
 
                 <div>
                     <p>ゲーム</p>
                     <small>
-                        输入部分名称即可自动匹配
+                        タイトルの一部で検索できます。
                     </small>
                 </div>
             </div>
@@ -590,7 +569,7 @@
                     id="sale-record-game-search"
                     type="text"
                     autocomplete="off"
-                    placeholder="输入游戏名称，例如：薄桜鬼"
+                    placeholder="ゲーム名を入力"
                     required
                 >
 
@@ -616,13 +595,12 @@
         <section class="sale-dialog-section">
 
             <div class="sale-dialog-section-title">
-                <span>02</span>
 
                 <div>
                     <p>価格</p>
 
                     <small>
-                        输入原价与折扣，自动计算折后价
+                        通常価格と割引率を入力してください。
                     </small>
                 </div>
             </div>
@@ -633,7 +611,7 @@
                 <label>
 
                     <span>
-                        REGULAR PRICE
+                        通常価格
                     </span>
 
                     <div class="sale-price-input">
@@ -654,7 +632,7 @@
                 <label>
 
                     <span>
-                        DISCOUNT
+                        割引率
                     </span>
 
                     <div class="sale-price-input sale-discount-input">
@@ -678,7 +656,7 @@
                 <label>
 
                     <span>
-                        SALE PRICE
+                        セール価格
                     </span>
 
                     <div class="sale-price-input calculated">
@@ -704,7 +682,7 @@
                 id="sale-price-formula"
                 class="sale-price-formula"
             >
-                输入原价和折扣后自动计算
+                入力に合わせてセール価格を計算します。
             </p>
 
         </section>
@@ -716,14 +694,9 @@
         <section class="sale-dialog-section">
 
             <div class="sale-dialog-section-title">
-                <span>03</span>
 
                 <div>
                     <p>セール期間</p>
-
-                    <small>
-                        折扣开始与结束时间
-                    </small>
                 </div>
             </div>
 
@@ -733,7 +706,7 @@
                 <label>
 
                     <span>
-                        START
+                        開始
                     </span>
 
                     <input
@@ -747,7 +720,7 @@
                 <label>
 
                     <span>
-                        END
+                        終了
                     </span>
 
                     <input
@@ -768,14 +741,9 @@
         <section class="sale-dialog-section">
 
             <div class="sale-dialog-section-title">
-                <span>04</span>
 
                 <div>
                     <p>情報元</p>
-
-                    <small>
-                        Nintendo eShop 或价格来源
-                    </small>
                 </div>
             </div>
 
@@ -783,7 +751,7 @@
             <label class="sale-source-field">
 
                 <span>
-                    STORE / SOURCE URL
+                    ストア・情報元のURL
                 </span>
 
                 <input
@@ -804,14 +772,14 @@
                 type="button"
                 data-close-dialog
             >
-                CANCEL
+                キャンセル
             </button>
 
             <button
                 type="submit"
                 class="primary"
             >
-                SAVE SALE
+                保存 SALE
             </button>
 
         </footer>
@@ -845,7 +813,7 @@
     ></script>
 
     <script
-        src="auth.js?v=20260920-1"
+        src="auth.js?v=20261128-5"
     ></script>
 
     <script
@@ -855,21 +823,21 @@
     <script src="navigation-state.js?v=20261109-3"></script>
 
     <script
-        src="script.js?v=20261113-2"
+        src="script.js?v=20261128-5"
     ></script>
 
     <script
-        src="site-nav.js?v=20261109-1"
+        src="site-nav.js?v=20261128-1"
     ></script>
 
     <!-- HK / JP 共用 -->
     <script
-        src="sale-region.js?v=20260920-7"
+        src="sale-region.js?v=20261128-2"
     ></script>
 
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 
 </html>

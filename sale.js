@@ -787,313 +787,113 @@
     ========================================== */
 
 
+    const calendarLabel = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long" });
+    const dayLabel = new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric", weekday: "short" });
+    let selectedDate = "";
+
     function calendarEvents() {
-
-        const events =
-            [];
-
-
-        for (
-            const item of state.prices
-        ) {
-
-            const game =
-                gameById(
-                    item.game_id
-                );
-
-
-            if (
-                item.sale_starts_at
-            ) {
-
-                events.push({
-                    date:
-                        dateOnly(
-                            item.sale_starts_at
-                        ),
-
-                    kind:
-                        "live",
-
-                    region:
-                        item.region,
-
-                    title:
-                        gameTitle(
-                            game
-                        ),
-
-                    text:
-                        item.discount_percent
-                            ? `-${item.discount_percent}%`
-                            : formatMoney(
-                                  item.sale_price,
-                                  item.currency
-                              )
-                });
-
-            }
-
-        }
-
-
-
-        for (
-            const item of state.forecasts
-        ) {
-
-            if (
-                !item.predicted_start
-            ) {
-                continue;
-            }
-
-
-            const game =
-                gameById(
-                    item.game_id
-                );
-
-
-            events.push({
-                date:
-                    item.predicted_start,
-
-                kind:
-                    "forecast",
-
-                region:
-                    item.region,
-
-                title:
-                    gameTitle(
-                        game
-                    ),
-
-                text:
-                    item.predicted_discount_percent
-                        ? `~${item.predicted_discount_percent}%`
-                        : "FORECAST"
-            });
-
-        }
-
-
-        return events;
-
+        const observed = new Set();
+        const confirmed = state.prices.filter((row) => {
+            if (!row.sale_starts_at) return false;
+            const key = [row.region, row.game_id, dateOnly(row.sale_starts_at), dateOnly(row.sale_ends_at)].join("|");
+            if (observed.has(key)) return false;
+            observed.add(key);
+            return true;
+        }).map((row) => ({
+            start: dateOnly(row.sale_starts_at),
+            end: dateOnly(row.sale_ends_at || row.sale_starts_at),
+            kind: "live",
+            region: row.region,
+            title: gameTitle(gameById(row.game_id)),
+            text: [
+                row.sale_price == null ? "" : formatMoney(row.sale_price, row.currency || (row.region === "JP" ? "JPY" : "HKD")),
+                row.discount_percent ? `−${row.discount_percent}%` : ""
+            ].filter(Boolean).join(" · ")
+        }));
+        const forecasts = state.forecasts.filter((row) => row.predicted_start).map((row) => ({
+            start: dateOnly(row.predicted_start),
+            end: dateOnly(row.predicted_end || row.predicted_start),
+            kind: "forecast",
+            region: row.region,
+            title: gameTitle(gameById(row.game_id)),
+            text: row.predicted_discount_percent ? `約 ${row.predicted_discount_percent}% OFF` : ""
+        }));
+        return [...confirmed, ...forecasts];
     }
 
+    function eventsOn(events, date) {
+        return events.filter((event) => event.start <= date && date <= event.end);
+    }
 
+    function showCalendarDay(date, events) {
+        selectedDate = date;
+        const [year, month, day] = date.split("-").map(Number);
+        $("#sale-day-heading").textContent = dayLabel.format(new Date(year, month - 1, day));
+        $("#sale-day-count").textContent = `${events.length} 件`;
+        $("#sale-day-events").innerHTML = events.length ? events.map((event) => {
+            const period = event.start === event.end ? event.start : `${event.start} 〜 ${event.end}`;
+            const regionHref = event.region === "HK" ? "sale-hk.html" : "sale-jp.html";
+            return `<li class="${event.kind}">
+                <span class="sale-kind">${event.kind === "forecast" ? "予測" : "確定"}</span>
+                <div><strong>${esc(event.title)}</strong>
+                <span class="sale-period">${esc(period)}${event.text ? ` · ${esc(event.text)}` : ""}</span></div>
+                <a href="${regionHref}" aria-label="${esc(event.region)} のセールへ">${esc(event.region)} ↗</a>
+            </li>`;
+        }).join("") : '<li class="sale-day-empty">この日のセールはありません。</li>';
+        $("#sale-calendar").querySelectorAll("[data-date]").forEach((cell) => {
+            cell.setAttribute("aria-pressed", String(cell.dataset.date === date));
+        });
+    }
 
     function renderCalendar() {
+        const root = $("#sale-calendar");
+        if (!root) return;
+        const year = state.calendarDate.getFullYear();
+        const month = state.calendarDate.getMonth();
+        const first = new Date(year, month, 1);
+        const leading = (first.getDay() + 6) % 7;
+        const days = new Date(year, month + 1, 0).getDate();
+        const prefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
+        const today = todayString();
+        const events = calendarEvents();
+        const emptyCell = '<span class="sale-day is-empty" aria-hidden="true"></span>';
+        const cells = Array(leading).fill(emptyCell);
+        const daysWithEvents = [];
+        $("#sale-calendar-title").textContent = calendarLabel.format(first);
 
-        const year =
-            state.calendarDate
-                .getFullYear();
-
-
-        const month =
-            state.calendarDate
-                .getMonth();
-
-
-        const title =
-            new Intl.DateTimeFormat(
-                "en-US",
-                {
-                    month:
-                        "long",
-                    year:
-                        "numeric"
-                }
-            )
-            .format(
-                state.calendarDate
-            )
-            .toUpperCase();
-
-
-        $("#sale-calendar-title")
-            .textContent =
-            title;
-
-
-
-        const first =
-            new Date(
-                year,
-                month,
-                1
-            );
-
-
-        /*
-         * JS:
-         * Sunday = 0
-         *
-         * 页面：
-         * Monday = first column
-         */
-
-        const leading =
-            (
-                first.getDay() +
-                6
-            ) % 7;
-
-
-        const totalDays =
-            new Date(
-                year,
-                month + 1,
-                0
-            )
-            .getDate();
-
-
-        const events =
-            calendarEvents();
-
-
-        const cells =
-            [];
-
-
-        for (
-            let index = 0;
-            index < leading;
-            index++
-        ) {
-
-            cells.push(`
-                <div
-                    class="sale-day is-empty"
-                ></div>
-            `);
-
+        for (let day = 1; day <= days; day++) {
+            const date = prefix + String(day).padStart(2, "0");
+            const dayEvents = eventsOn(events, date);
+            if (dayEvents.length) daysWithEvents.push(date);
+            const confirmed = dayEvents.some((event) => event.kind === "live");
+            const forecast = dayEvents.some((event) => event.kind === "forecast");
+            const label = `${dayLabel.format(new Date(year, month, day))}、${dayEvents.length}件`;
+            cells.push(`<button type="button" class="sale-day ${date === today ? "is-today" : ""}" data-date="${date}" aria-label="${label}" aria-pressed="false" aria-controls="sale-calendar-day-detail" ${date === today ? 'aria-current="date"' : ""}>
+                <span class="sale-day-number">${day}</span>
+                <span class="sale-day-markers" aria-hidden="true">${confirmed ? '<i class="live"></i>' : ""}${forecast ? '<i class="forecast"></i>' : ""}</span>
+                ${dayEvents.length ? `<span class="sale-day-count">${dayEvents.length}件</span>` : ""}
+                ${dayEvents.slice(0, 2).map((event) =>
+                    `<span class="sale-calendar-event ${event.kind}">${esc(event.region)} · ${esc(event.title)}</span>`
+                ).join("")}
+            </button>`);
         }
+        while (cells.length % 7) cells.push(emptyCell);
 
-
-
-        const today =
-            todayString();
-
-
-        for (
-            let day = 1;
-            day <= totalDays;
-            day++
-        ) {
-
-            const date =
-                `${year}-${String(
-                    month + 1
-                ).padStart(
-                    2,
-                    "0"
-                )}-${String(
-                    day
-                ).padStart(
-                    2,
-                    "0"
-                )}`;
-
-
-            const dayEvents =
-                events
-                    .filter(
-                        (item) =>
-                            item.date ===
-                            date
-                    )
-                    .slice(
-                        0,
-                        5
-                    );
-
-
-            cells.push(`
-                <div
-                    class="
-                        sale-day
-                        ${
-                            date ===
-                            today
-                                ? "is-today"
-                                : ""
-                        }
-                    "
-                >
-
-                    <span
-                        class="sale-day-number"
-                    >
-                        ${day}
-                    </span>
-
-
-                    ${
-                        dayEvents
-                            .map(
-                                (event) => `
-                                    <span
-                                        class="
-                                            sale-calendar-event
-                                            ${
-                                                event.kind ===
-                                                "forecast"
-                                                    ? "forecast"
-                                                    : ""
-                                            }
-                                        "
-                                    >
-                                        ${esc(
-                                            event.title
-                                        )}
-
-                                        <small>
-                                            ${esc(
-                                                event.region
-                                            )}
-                                            ·
-                                            ${esc(
-                                                event.text
-                                            )}
-                                        </small>
-                                    </span>
-                                `
-                            )
-                            .join("")
-                    }
-
-                </div>
-            `);
-
-        }
-
-
-
-        while (
-            cells.length % 7
-        ) {
-
-            cells.push(`
-                <div
-                    class="sale-day is-empty"
-                ></div>
-            `);
-
-        }
-
-
-        $("#sale-calendar")
-            .innerHTML =
-            cells.join("");
-
+        root.innerHTML = cells.join("");
+        const date = selectedDate.startsWith(prefix) ? selectedDate
+            : today.startsWith(prefix) ? today : (daysWithEvents[0] || prefix + "01");
+        showCalendarDay(date, eventsOn(events, date));
+        root.onclick = (event) => {
+            const button = event.target.closest("[data-date]");
+            if (!button) return;
+            showCalendarDay(button.dataset.date, eventsOn(events, button.dataset.date));
+            if (matchMedia("(max-width: 640px)").matches) {
+                const detail = $("#sale-calendar-day-detail");
+                detail.focus({ preventScroll: true });
+                detail.scrollIntoView({ block: "nearest" });
+            }
+        };
     }
-
-
 
     /* ==========================================
        EVENTS

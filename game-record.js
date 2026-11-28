@@ -9,8 +9,12 @@
     const status = document.getElementById("record-status");
     const record = document.getElementById("full-game-record");
 
+    const showMissingRecord = error => window.KioraUi.unavailable(status, {
+        error, title: "ゲームの全記録が見つかりません", message: "ゲーム一覧から作品を探してください。",
+        back: { href: "games.html", label: "ゲーム一覧へ" }
+    });
     if (!id) {
-        status.textContent = "缺少游戏档案 ID。";
+        showMissingRecord();
         return;
     }
 
@@ -25,13 +29,15 @@
         });
     });
 
-    const [{ data: game, error }, { data: characters, error: characterError }] = await Promise.all([
+    const [{ data: game, error }, { data: characters, error: characterError }, saleResult] = await Promise.all([
         db.from("games").select("*").eq("id", id).maybeSingle(),
         db.from("characters").select("*").eq("game_id", id).order("sort_order", { ascending: true, nullsFirst: false }),
+        db.from("game_price_history").select("region,currency,sale_price,discount_percent,sale_starts_at,sale_ends_at,observed_at")
+            .eq("game_id", id).not("sale_starts_at", "is", null).order("observed_at", { ascending: false }).limit(20),
         auth.initialize(db)
     ]);
     if (error || !game) {
-        status.textContent = error?.message || "这条游戏档案不存在。";
+        showMissingRecord(error);
         return;
     }
     if (characterError) console.warn("Character archive could not be loaded:", characterError.message);
@@ -192,6 +198,32 @@
     document.getElementById("record-character-count").textContent = `${String(characterList.length).padStart(2, "0")} 人`;
     document.getElementById("record-character-empty").hidden = characterList.length !== 0;
 
+    const saleList = document.getElementById("record-sales");
+    const seenSales = new Set();
+    for (const row of saleResult.data || []) {
+        if (!row.sale_starts_at || !["JP", "HK"].includes(row.region)) continue;
+        const start = common.formatPureDate(row.sale_starts_at);
+        const end = common.formatPureDate(row.sale_ends_at);
+        const key = [row.region, start, end].join("/");
+        if (seenSales.has(key)) continue;
+        seenSales.add(key);
+        const item = document.createElement("li");
+        const region = document.createElement("a");
+        region.href = row.region === "JP" ? "sale-jp.html" : "sale-hk.html";
+        region.textContent = `${row.region} ↗`;
+        const period = document.createElement("span");
+        period.textContent = end && start !== end ? `${start} 〜 ${end}` : start;
+        const price = document.createElement("strong");
+        const currency = row.region === "JP" ? "JPY" : "HKD";
+        const amount = row.sale_price == null ? "" : new Intl.NumberFormat("ja-JP", { style: "currency", currency, currencyDisplay: "code" }).format(row.sale_price);
+        price.textContent = [amount, row.discount_percent ? `−${row.discount_percent}%` : ""].filter(Boolean).join(" · ") || "—";
+        item.append(region, period, price);
+        saleList.append(item);
+        if (seenSales.size >= 5) break;
+    }
+    document.getElementById("record-sales-section").hidden = !saleList.childElementCount;
+    document.getElementById("record-sale-calendar").addEventListener("click", () => navigation?.capture({ label: game.title }));
+
     const recordIndex = document.getElementById("record-section-index");
     let visibleSectionNumber = 0;
     [
@@ -199,7 +231,8 @@
         ["record-note-section", "ゲームメモ"],
         ["record-characters-section", `キャラクター · ${characterList.length}`],
         ["record-writing-section", `かきもの · ${relatedWritings.length}`],
-        ["record-links-section", "リンク"]
+        ["record-links-section", "リンク"],
+        ["record-sales-section", "セール履歴"]
     ].forEach(([sectionId, label]) => {
         const section = document.getElementById(sectionId);
         if (!section || section.hidden) return;

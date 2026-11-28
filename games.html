@@ -5,15 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ゲーム · Kiora</title>
     <meta name="description" content="Kiora's quiet archive of games, stories and constellations.">
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="style.css?v=20260915-5">
     <link rel="stylesheet" href="cms.css?v=20261108-1">
     <link rel="stylesheet" href="games.css?v=20261108-2">
     <link rel="stylesheet" href="site-nav.css?v=20260915-1">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <link rel="stylesheet" href="games-editor.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="games-catalogue.css?v=20261128-2">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 <body data-page="games">
     <div class="games-atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -23,28 +27,28 @@
         <div class="site-top-nav-inner">
             <a class="site-top-logo" href="/" aria-label="Kiora home">Kiora</a>
             <nav class="site-desktop-nav" aria-label="Primary navigation">
-                <a href="/" data-page-link="home">HOME</a>
-                <a href="about.html" data-page-link="about">ABOUT</a>
-                <a href="archive.html" data-page-link="archive">ARCHIVE</a>
-                <a href="games.html" data-page-link="games">GAMES</a>
-                <a href="writing.html" data-page-link="writing">WRITING</a>
-                <a href="study.html" data-page-link="study">STUDY</a>
+                <a href="/" data-page-link="home">ホーム</a>
+                <a href="about.html" data-page-link="about">わたしのこと</a>
+                <a href="archive.html" data-page-link="archive">アーカイブ</a>
+                <a href="games.html" data-page-link="games">ゲーム</a>
+                <a href="writing.html" data-page-link="writing">ノート</a>
+                <a href="study.html" data-page-link="study">まなび</a>
             </nav>
-            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="打开页面导航" aria-controls="site-mobile-menu" aria-expanded="false"><span>MENU</span><i aria-hidden="true"></i></button>
+            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="ナビゲーションを切り替える" aria-controls="site-mobile-menu" aria-expanded="false"><span>メニュー</span><i aria-hidden="true"></i></button>
         </div>
         <nav id="site-mobile-menu" class="site-mobile-menu" aria-label="Mobile navigation" aria-hidden="true">
-            <a href="/" data-page-link="home"><span>01</span>HOME</a>
-            <a href="about.html" data-page-link="about"><span>02</span>ABOUT</a>
-            <a href="archive.html" data-page-link="archive"><span>03</span>ARCHIVE</a>
-            <a href="games.html" data-page-link="games"><span>04</span>GAMES</a>
-            <a href="writing.html" data-page-link="writing"><span>05</span>WRITING</a>
-            <a href="study.html" data-page-link="study"><span>06</span>STUDY</a>
+            <a href="/" data-page-link="home"><span>01</span>ホーム</a>
+            <a href="about.html" data-page-link="about"><span>02</span>わたしのこと</a>
+            <a href="archive.html" data-page-link="archive"><span>03</span>アーカイブ</a>
+            <a href="games.html" data-page-link="games"><span>04</span>ゲーム</a>
+            <a href="writing.html" data-page-link="writing"><span>05</span>ノート</a>
+            <a href="study.html" data-page-link="study"><span>06</span>まなび</a>
         </nav>
     </header>
 
     <header class="games-header">
         <div class="games-heading-copy">
-            <p>わたしのゲーム棚 / 03</p>
+            <p>わたしのゲーム棚</p>
             <h1>ゲーム</h1>
             <span>好きだった物語を静かに並べた記録。</span>
         </div>
@@ -69,7 +73,7 @@
         <section class="games-content" aria-labelledby="games-result-heading">
             <div class="mobile-toolbar">
                 <label class="mobile-search" for="games-search-mobile"><span>さがす</span><input id="games-search-mobile" type="search" autocomplete="off" placeholder="タイトルやタグ"></label>
-                <button id="open-filters" type="button">絞り込み <span id="mobile-filter-count"></span></button>
+                <button id="open-filters" type="button" aria-controls="filter-sheet" aria-expanded="false">絞り込み <span id="mobile-filter-count"></span></button>
                 <div class="view-switch" aria-label="View style">
                     <button type="button" data-view="grid" aria-pressed="true">カード</button>
                     <span>/</span>
@@ -78,10 +82,11 @@
             </div>
 
             <div class="games-result-heading">
-                <div><p>ゲーム棚</p><h2 id="games-result-heading">すべてのゲーム</h2></div>
+                <div><h2 id="games-result-heading">すべてのゲーム</h2></div>
                 <div class="desktop-view-switch view-switch" aria-label="View style">
                     <button type="button" data-view="grid" aria-pressed="true">カード</button><span>/</span><button type="button" data-view="index" aria-pressed="false">一覧</button>
                 </div>
+                <label class="catalogue-sort" for="games-sort">並び順 <select id="games-sort"><option value="">記録順</option><option value="title">タイトル順</option><option value="rating">評価の高い順</option><option value="played">最近プレイした順</option></select></label>
                 <p id="games-count" aria-live="polite"></p>
             </div>
             <div id="active-filters" class="active-filters" hidden></div>
@@ -399,15 +404,15 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="article-common.js?v=20260916-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="script.js?v=20261115-1"></script>
-    <script src="games.js?v=20261115-1"></script>
-    <script src="site-nav.js?v=20261109-1"></script>
+    <script src="script.js?v=20261128-5"></script>
+    <script src="games.js?v=20261128-5"></script>
+    <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>
 

@@ -2,9 +2,13 @@
     "use strict";
     const db = window.yuriArticles.getClient();
     const auth = window.KioraAuth;
+    const ui = window.KioraUi;
     const draftKey = "yuri:currently-playing-draft";
     const byId = (id) => document.getElementById(id);
     const form = byId("currently-form");
+    const gate = byId("settings-gate");
+    const editor = byId("currently-editor");
+    const profileLink = { href: "about.html", label: "プロフィールに戻る" };
     let dirty = false;
     let timer;
     let games = [];
@@ -63,20 +67,62 @@
     byId("currently-add-tag").addEventListener("click", addTag);
     byId("currently-tag-entry").addEventListener("keydown", (event) => { if (event.key !== "Enter") return; event.preventDefault(); addTag(); });
     window.addEventListener("beforeunload", (event) => { if (!dirty) return; saveDraft(); event.preventDefault(); event.returnValue = ""; });
-    function back() { if (dirty && !confirm("还有未保存的修改，确定返回吗？草稿会保留在此设备。")) return; if (window.KioraNavigation) window.KioraNavigation.back("about.html"); else window.location.replace("about.html"); }
+    async function back() {
+        if (dirty && !await ui.confirm("下書きはこの端末に残ります。プロフィールに戻りますか？", { accept: "戻る" })) return;
+        saveDraft();
+        dirty = false;
+        clearTimeout(timer);
+        if (window.KioraNavigation) window.KioraNavigation.back("about.html");
+        else window.location.replace("about.html");
+    }
     byId("settings-back").addEventListener("click", back);
     await auth.initialize(db);
-    if (!auth.can("currently-playing:update")) { byId("settings-gate").textContent = "此页面仅限管理员使用，正在返回首页……"; setTimeout(() => location.replace("index.html"), 900); return; }
+    if (!auth.can("currently-playing:update")) { ui.denied(gate, auth.role, profileLink); return; }
     const [settingsResult, gamesResult, otomeResult, favoritesResult] = await Promise.all([db.from("site_settings").select("*").eq("id", 1).maybeSingle(), db.from("games").select("id,title").order("sort_order", { ascending: true, nullsFirst: false }), db.from("otome_profile").select("play_styles,favorite_elements").eq("id", 1).maybeSingle(), db.from("profile_favorites").select("name").order("sort_order", { ascending: true, nullsFirst: false })]);
-    if (settingsResult.error || gamesResult.error) { byId("settings-gate").textContent = settingsResult.error?.message || gamesResult.error?.message; return; }
+    if (settingsResult.error || gamesResult.error) { ui.unavailable(gate, { error: true, back: profileLink }); return; }
     games = gamesResult.data || [];
     games.forEach((game) => { const option = document.createElement("option"); option.value = game.id; option.textContent = game.title; byId("currently-game").append(option); });
     const legacyTags = normalizeTags([...(otomeResult.data?.play_styles || []), ...(otomeResult.data?.favorite_elements || []), ...(favoritesResult.data || []).map((item) => item.name)]);
     apply(settingsResult.data?.currently_playing || {}, legacyTags);
     const draft = localStorage.getItem(draftKey);
-    if (draft && confirm("未保存の『いま遊んでいる』下書きがあります。復元しますか？")) { try { apply(JSON.parse(draft), legacyTags); dirty = true; } catch (_) { localStorage.removeItem(draftKey); } }
+    if (draft && await ui.confirm("この端末に残っている下書きを復元しますか？", { title: "下書きの復元", accept: "復元する" })) {
+        try { apply(JSON.parse(draft), legacyTags); dirty = true; } catch (_) { localStorage.removeItem(draftKey); }
+    }
     byId("currently-game").addEventListener("change", () => { const game = games.find((item) => String(item.id) === byId("currently-game").value); if (game && !byId("currently-title").value.trim()) byId("currently-title").value = game.title; });
-    form.addEventListener("submit", async (event) => { event.preventDefault(); message("保存中…"); const payload = collect(); const { error } = await auth.write("currently_playing_update", { data: payload }, () => db.from("site_settings").upsert({ id: 1, currently_playing: payload }, { onConflict: "id" })); if (error) { message(`保存失败：${error.message}。请先运行最新的 Supabase 设置迁移。`, true); saveDraft(); return; } localStorage.removeItem(draftKey); dirty = false; byId("settings-save-state").textContent = "保存しました"; message("保存しました"); });
-    byId("currently-clear").addEventListener("click", async () => { if (!confirm("『いま遊んでいる』設定をクリアしますか？")) return; const { error } = await auth.write("currently_playing_update", { data: null }, () => db.from("site_settings").upsert({ id: 1, currently_playing: null }, { onConflict: "id" })); if (error) return message(`清空失败：${error.message}`, true); localStorage.removeItem(draftKey); dirty = false; apply({ tags: [] }); message("ゲーム一覧の先頭を自動表示する設定に戻しました。"); });
-    byId("settings-gate").hidden = true; byId("currently-editor").hidden = false; byId("settings-save-state").textContent = "準備完了";
+    async function save(payload) {
+        if (!auth.can("currently-playing:update")) return;
+        const backButton = byId("settings-back");
+        await ui.withFormBusy(form, [backButton], async () => {
+            clearTimeout(timer);
+            message("保存しています…");
+            byId("settings-save-state").textContent = "保存中…";
+            try {
+                const { error } = await auth.write("currently_playing_update", { data: payload },
+                    () => db.from("site_settings").upsert({ id: 1, currently_playing: payload }, { onConflict: "id" }));
+                if (error) throw error;
+                localStorage.removeItem(draftKey);
+                dirty = false;
+                if (!payload) apply({ tags: [] });
+                byId("settings-save-state").textContent = "保存しました";
+                message(payload ? "保存しました。" : "ゲーム一覧の先頭を自動表示する設定に戻しました。");
+            } catch (_) {
+                saveDraft();
+                byId("settings-save-state").textContent = "保存できませんでした";
+                message("保存できませんでした。もう一度お試しください。", true);
+            }
+        });
+    }
+    form.addEventListener("submit", event => { event.preventDefault(); void save(collect()); });
+    byId("currently-clear").addEventListener("click", async () => {
+        if (await ui.confirm("ゲーム一覧の先頭を自動表示する設定に戻しますか？", { accept: "設定を解除", danger: true })) await save(null);
+    });
+    window.addEventListener("kiora:authchange", () => {
+        if (auth.can("currently-playing:update") || editor.hidden) return;
+        saveDraft();
+        editor.hidden = true;
+        ui.denied(gate, auth.role, profileLink);
+    });
+    gate.hidden = true;
+    editor.hidden = false;
+    byId("settings-save-state").textContent = dirty ? "下書きを復元しました" : "準備完了";
 })();

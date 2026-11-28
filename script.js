@@ -36,102 +36,6 @@ revealElements.forEach((element) => {
 });
 
 
-/* ========================================
-   首页鼠标视差
-======================================== */
-
-const hero =
-    document.querySelector(".hero");
-
-const heroBg =
-    document.querySelector(".hero-bg");
-
-const heroCenter =
-    document.querySelector(".hero-center");
-
-const heroStarfall =
-    document.querySelector(".starfall-layer");
-
-const heroTwinkles =
-    document.querySelector(".hero-twinkle-layer");
-
-const heroOrbitParallax =
-    document.querySelector(".hero-orbit-parallax");
-
-
-if (hero && heroBg && heroCenter) {
-
-    let heroPointerFrame = 0;
-
-    const setHeroDepth = (x, y) => {
-        const desktop = window.matchMedia("(min-width: 1024px)").matches;
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-        if (reducedMotion) {
-            heroBg.style.transform = "translate3d(0, 0, 0)";
-            if (heroStarfall) heroStarfall.style.transform = "translate3d(0, 0, 0)";
-            if (heroTwinkles) heroTwinkles.style.transform = "translate3d(0, 0, 0)";
-            if (heroOrbitParallax) {
-                heroOrbitParallax.style.setProperty("--orbit-parallax-x", "0px");
-                heroOrbitParallax.style.setProperty("--orbit-parallax-y", "0px");
-            }
-            heroCenter.style.transform = "translate3d(0, 0, 0)";
-            return;
-        }
-
-        if (desktop) {
-            heroBg.style.transform = `translate3d(${x * 3}px, ${y * 3}px, 0)`;
-            if (heroStarfall) heroStarfall.style.transform = `translate3d(${x * 4}px, ${y * 4}px, 0)`;
-            if (heroTwinkles) heroTwinkles.style.transform = `translate3d(${x * 8}px, ${y * 7}px, 0)`;
-            if (heroOrbitParallax) {
-                heroOrbitParallax.style.setProperty("--orbit-parallax-x", `${x * 10}px`);
-                heroOrbitParallax.style.setProperty("--orbit-parallax-y", `${y * 8}px`);
-            }
-            heroCenter.style.transform = "translate3d(0, 0, 0)";
-            return;
-        }
-
-        heroBg.style.transform = `translate(${x * 18}px, ${y * 18}px)`;
-        heroCenter.style.transform = `translate(${x * -7}px, ${y * -7}px)`;
-    };
-
-    hero.addEventListener(
-        "mousemove",
-        (event) => {
-
-            const rect =
-                hero.getBoundingClientRect();
-
-            const x =
-                event.clientX / rect.width - 0.5;
-
-            const y =
-                event.clientY / rect.height - 0.5;
-
-
-            if (heroPointerFrame) cancelAnimationFrame(heroPointerFrame);
-            heroPointerFrame = requestAnimationFrame(() => {
-                setHeroDepth(x, y);
-                heroPointerFrame = 0;
-            });
-
-        }
-    );
-
-
-    hero.addEventListener(
-        "mouseleave",
-        () => {
-
-            if (heroPointerFrame) cancelAnimationFrame(heroPointerFrame);
-            heroPointerFrame = 0;
-            setHeroDepth(0, 0);
-
-        }
-    );
-
-}
-
 /* =========================================
    SUPABASE
 ========================================= */
@@ -161,6 +65,10 @@ let requestedGameEditorOpened = false;
 let requestedCharacterEditorOpened = false;
 let pendingRequestedCharacterId = "";
 let lockedPageScrollY = 0;
+let gamesQuery = 0;
+let previousAuthRole = kioraAuth.role;
+const openModals = [];
+const modalOpeners = new WeakMap();
 
 // Small public bridge used by the optional profile/writing CMS module.
 // The existing auth and Supabase client remain the single source of truth.
@@ -180,6 +88,7 @@ window.yuriArchive = Object.freeze({
     readForEditor: kioraAuth.readForEditor,
     uploadSiteMedia: kioraAuth.uploadSiteMedia,
     openGameEditor,
+    reloadGames: loadGames,
     openModal,
     closeModal,
     restorePageScroll,
@@ -192,18 +101,55 @@ window.yuriArchive = Object.freeze({
 ========================================= */
 
 function openModal(modal) {
-
-    if (!modal) return;
-
+    if (!modal || modal.classList.contains("active")) return;
     if (!document.querySelector(".archive-modal.active")) {
         lockedPageScrollY = window.scrollY;
     }
+    modalOpeners.set(modal, document.activeElement);
+    openModals.push(modal);
     modal.classList.add("active");
     if (modal.hasAttribute("data-protect-draft")) modal.dataset.dirty = "false";
-
-    document.body.style.overflow =
-        "hidden";
+    const card = modal.querySelector(".archive-modal-card");
+    if (card) {
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-modal", "true");
+        card.tabIndex = -1;
+        const close = card.querySelector(".modal-close");
+        if (close && !close.hasAttribute("aria-label")) close.setAttribute("aria-label", "閉じる");
+        if (!card.getAttribute("aria-labelledby")) {
+            const heading = card.querySelector("h2, h3");
+            if (heading) {
+                if (!heading.id) heading.id = `${modal.id}-title`;
+                card.setAttribute("aria-labelledby", heading.id);
+            }
+        }
+        (modalControls(modal)[0] || card).focus({ preventScroll: true });
+    }
+    document.body.style.overflow = "hidden";
 }
+
+function modalControls(modal) {
+    return Array.from(modal.querySelectorAll("button, input, select, textarea, a[href], summary, [tabindex='0']"))
+        .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
+}
+
+document.addEventListener("keydown", (event) => {
+    const modal = openModals.at(-1);
+    if (!modal || document.querySelector("dialog:modal") || event.defaultPrevented) return;
+    if (event.key === "Escape") {
+        event.preventDefault();
+        void closeModal(modal);
+        return;
+    }
+    if (event.key !== "Tab") return;
+    const controls = modalControls(modal);
+    const target = event.shiftKey ? controls.at(-1) : controls[0];
+    const boundary = event.shiftKey ? controls[0] : controls.at(-1);
+    if (!controls.includes(document.activeElement) || document.activeElement === boundary) {
+        event.preventDefault();
+        (target || modal.querySelector(".archive-modal-card"))?.focus({ preventScroll: true });
+    }
+});
 
 function restorePageScroll(scrollY = lockedPageScrollY) {
     const root = document.documentElement;
@@ -217,23 +163,29 @@ function restorePageScroll(scrollY = lockedPageScrollY) {
 }
 
 
-function closeModal(modal) {
-
-    if (!modal) return;
-
+async function closeModal(modal) {
+    if (!modal?.classList.contains("active") || modal.hasAttribute("data-busy")) return;
     if (
         modal.hasAttribute("data-protect-draft") &&
         modal.dataset.dirty === "true" &&
-        !window.confirm("还有未保存的修改，确定关闭编辑器吗？")
+        !await window.KioraUi.confirm("保存していない変更を破棄して編集画面を閉じますか？", { title: "変更を破棄しますか？", accept: "破棄する", danger: true })
     ) return;
 
     modal.classList.remove("active");
+    const stackIndex = openModals.indexOf(modal);
+    if (stackIndex >= 0) openModals.splice(stackIndex, 1);
+    modal.dispatchEvent(new Event("kiora:modalclose"));
 
     const anotherModalIsOpen = document.querySelector(".archive-modal.active");
     document.body.style.overflow = anotherModalIsOpen ? "hidden" : "";
     if (!anotherModalIsOpen) {
         restorePageScroll();
     }
+    const opener = modalOpeners.get(modal);
+    const focusTarget = opener?.getClientRects().length && opener !== document.body
+        ? opener
+        : modal.id === "login-modal" ? document.querySelector("[data-login-entry]") : null;
+    focusTarget?.focus({ preventScroll: true });
 }
 
 
@@ -263,19 +215,9 @@ function safeImageUrl(url) {
    ELEMENTS
 ========================================= */
 
-const loginModal =
-    document.getElementById(
-        "login-modal"
-    );
-
 const gameModal =
     document.getElementById(
         "game-modal"
-    );
-
-const loginForm =
-    document.getElementById(
-        "login-form"
     );
 
 const gameForm =
@@ -287,70 +229,6 @@ const deleteGameButton =
     document.getElementById(
         "delete-game-btn"
     );
-
-/* =========================================
-   STAR LOGIN
-========================================= */
-
-const loginStar =
-    document.querySelector(
-        ".hero .star"
-    );
-
-if (loginStar) {
-
-    loginStar.setAttribute(
-        "role",
-        "button"
-    );
-
-    loginStar.setAttribute(
-        "tabindex",
-        "0"
-    );
-
-    loginStar.setAttribute(
-        "aria-label",
-        "Archive keeper login"
-    );
-
-    loginStar.dataset.tooltip = "ADMIN";
-
-    loginStar.addEventListener(
-        "click",
-        async () => {
-
-            /*
-            如果已经登录：
-            点击星星询问是否退出
-            */
-
-            if (kioraAuth.role !== "viewer") {
-
-                const shouldLogout =
-                    window.confirm(
-                        "退出档案馆管理模式？"
-                    );
-
-                if (shouldLogout) {
-
-                    await kioraAuth.logout();
-                    currentUser = null;
-                    updateAdminUI();
-
-                }
-
-                return;
-            }
-
-            openModal(
-                loginModal
-            );
-        }
-    );
-
-}
-
 
 /* =========================================
    CLOSE MODALS
@@ -399,130 +277,6 @@ document
         );
 
     });
-
-
-/* =========================================
-   LOGIN
-========================================= */
-
-function getAdminLoginMessage(errorCode) {
-    const messages = {
-        INVALID_CREDENTIALS:
-            "登录失败：ID 或密码不正确。",
-        SERVER_CONFIG_ERROR:
-            "管理员登录服务尚未配置。",
-        ADMIN_AUTH_FAILED:
-            "管理员身份验证失败。",
-        SESSION_ERROR:
-            "登录会话建立失败，请重试。",
-        FUNCTION_ERROR:
-            "登录服务暂时不可用。",
-        RATE_LIMITED:
-            "尝试次数过多，请稍后再试。",
-        EDITOR_SESSION_INVALID:
-            "编辑会话无效，请重新登录。",
-        EDITOR_SESSION_EXPIRED:
-            "编辑会话已过期，请重新登录。"
-    };
-
-    return messages[errorCode]
-        ?? messages.FUNCTION_ERROR;
-}
-
-if (loginForm) {
-
-    loginForm.addEventListener(
-        "submit",
-        async (event) => {
-
-            event.preventDefault();
-
-            const username =
-                document
-                    .getElementById(
-                        "login-username"
-                    )
-                    .value
-                    .trim();
-
-            const password =
-                document
-                    .getElementById(
-                        "login-password"
-                    )
-                    .value;
-
-            const message =
-                document
-                    .getElementById(
-                        "login-message"
-                    );
-
-            message.textContent =
-                "Checking archive key…";
-
-            const submitButton =
-                loginForm.querySelector(
-                    'button[type="submit"]'
-                );
-
-            if (submitButton) {
-                submitButton.disabled = true;
-            }
-
-            try {
-                const ownerLogin = username.includes("@");
-                const result = ownerLogin
-                    ? await kioraAuth.loginOwner(username, password)
-                    : await kioraAuth.loginEditor(username, password);
-
-                if (result.error) {
-                    const errorCode = result.error.code || "INVALID_CREDENTIALS";
-                    message.textContent = ownerLogin
-                        ? "登录失败：邮箱或密码不正确。"
-                        : getAdminLoginMessage(errorCode);
-                    return;
-                }
-
-                currentUser =
-                    kioraAuth.role === "owner"
-                        ? result.data.user
-                        : null;
-
-                message.textContent =
-                    "";
-
-                loginForm.reset();
-
-                closeModal(
-                    loginModal
-                );
-
-                updateAdminUI();
-
-                await loadGames();
-
-            } catch (error) {
-                console.error(
-                    "login failed:",
-                    "FUNCTION_ERROR"
-                );
-
-                message.textContent =
-                    getAdminLoginMessage(
-                        "FUNCTION_ERROR"
-                    );
-
-            } finally {
-                if (submitButton) {
-                    submitButton.disabled = false;
-                }
-            }
-
-        }
-    );
-
-}
 
 
 /* =========================================
@@ -587,12 +341,24 @@ function updateAdminUI() {
 
 }
 
+window.addEventListener("kiora:authchange", event => {
+    const { role, identity } = event.detail;
+    const lostAccess = previousAuthRole !== "viewer" && role === "viewer";
+    previousAuthRole = role;
+    if (lostAccess) gamesCache = [];
+    currentUser = role === "owner" ? identity : null;
+    updateAdminUI();
+    publishGames(gamesCache);
+    if (lostAccess) void loadGames();
+});
+
 
 /* =========================================
    LOAD GAMES
 ========================================= */
 
 async function loadGames() {
+    const query = ++gamesQuery;
 
     const {
         data,
@@ -609,6 +375,7 @@ async function loadGames() {
                 }
             );
 
+    if (query !== gamesQuery) return;
     if (error) {
 
         console.error(
@@ -1184,10 +951,7 @@ if (deleteGameButton) {
             if (!id) return;
 
 
-            const confirmed =
-                window.confirm(
-                    "确定要从档案馆删除这条记录吗？"
-                );
+            const confirmed = await window.KioraUi.confirm("このゲーム記録を削除しますか？", { accept: "削除する", danger: true });
 
             if (!confirmed)
                 return;
@@ -1207,10 +971,7 @@ if (deleteGameButton) {
 
             if (error) {
 
-                alert(
-                    "删除失败：" +
-                    error.message
-                );
+                window.KioraUi.notify("ゲーム記録を削除できませんでした。");
 
                 return;
             }
@@ -1853,10 +1614,7 @@ if (deleteCharacterButton) {
                     return;
 
 
-                const confirmed =
-                    window.confirm(
-                        "确定要删除这条角色档案吗？"
-                    );
+                const confirmed = await window.KioraUi.confirm("このキャラクター記録を削除しますか？", { accept: "削除する", danger: true });
 
 
                 if (!confirmed)
@@ -1877,10 +1635,7 @@ if (deleteCharacterButton) {
 
                 if (error) {
 
-                    alert(
-                        "删除失败：" +
-                        error.message
-                    );
+                    window.KioraUi.notify("キャラクター記録を削除できませんでした。");
 
                     return;
                 }

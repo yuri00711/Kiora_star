@@ -16,7 +16,7 @@
         content="Kiora のゲームセール記録とカレンダー"
     >
 
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
 
     <link
         rel="stylesheet"
@@ -37,10 +37,13 @@
         rel="stylesheet"
         href="sale.css?v=20260920-1"
     >
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
-    <link rel="stylesheet" href="sale-refined.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="sale-refined.css?v=20261128-2">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 
 
@@ -85,20 +88,20 @@
                 class="site-desktop-nav"
                 aria-label="Primary navigation"
             >
-                <a href="/">HOME</a>
-                <a href="about.html">ABOUT</a>
-                <a href="archive.html">ARCHIVE</a>
-                <a href="games.html">GAMES</a>
-                <a href="sale.html" aria-current="page">SALE</a>
-                <a href="writing.html">WRITING</a>
-                <a href="study.html">STUDY</a>
+                <a href="/">ホーム</a>
+                <a href="about.html">わたしのこと</a>
+                <a href="archive.html">アーカイブ</a>
+                <a href="games.html">ゲーム</a>
+                <a href="sale.html" aria-current="page">セール</a>
+                <a href="writing.html">ノート</a>
+                <a href="study.html">まなび</a>
             </nav>
 
             <button
                 id="site-mobile-menu-button"
                 class="site-mobile-menu-button"
                 type="button"
-                aria-label="打开页面导航"
+                aria-label="ナビゲーションを切り替える"
                 aria-controls="site-mobile-menu"
                 aria-expanded="false"
             >
@@ -117,22 +120,22 @@
         >
             <a href="/">
                 <span>01</span>
-                HOME
+                ホーム
             </a>
 
             <a href="about.html">
                 <span>02</span>
-                ABOUT
+                わたしのこと
             </a>
 
             <a href="archive.html">
                 <span>03</span>
-                ARCHIVE
+                アーカイブ
             </a>
 
             <a href="games.html">
                 <span>04</span>
-                GAMES
+                ゲーム
             </a>
 
             <a
@@ -140,17 +143,17 @@
                 aria-current="page"
             >
                 <span>05</span>
-                SALE
+                セール
             </a>
 
             <a href="writing.html">
                 <span>06</span>
-                WRITING
+                ノート
             </a>
 
             <a href="study.html">
                 <span>07</span>
-                STUDY
+                まなび
             </a>
         </nav>
     </header>
@@ -180,11 +183,7 @@
                 </span>
 
             </div>
-
-            <p class="sale-philosophy">
-                気になるゲームのセールと予告を、ここでまとめて見られます。
-            </p>
-
+            <nav class="sale-market-nav" aria-label="セールの地域"><a href="sale-jp.html">日本 · JPY</a><a href="sale-hk.html">香港 · HKD</a></nav>
         </header>
 
 
@@ -330,6 +329,11 @@
                 id="sale-calendar"
                 class="sale-calendar"
             ></div>
+            <div class="sale-calendar-legend"><span><i class="live"></i>確定セール</span><span><i class="forecast"></i>予測セール</span></div>
+            <section id="sale-calendar-day-detail" tabindex="-1" aria-labelledby="sale-day-heading">
+                <header><h3 id="sale-day-heading">日付の詳細</h3><span id="sale-day-count" aria-live="polite"></span></header>
+                <ul id="sale-day-events"></ul>
+            </section>
 
         </section>
 
@@ -612,7 +616,7 @@
     ></script>
 
     <script
-        src="auth.js?v=20260920-1"
+        src="auth.js?v=20261128-5"
     ></script>
 
     <script
@@ -622,20 +626,20 @@
     <script src="navigation-state.js?v=20261109-3"></script>
 
     <script
-        src="script.js?v=20261113-2"
+        src="script.js?v=20261128-5"
     ></script>
 
     <script
-        src="site-nav.js?v=20261109-1"
+        src="site-nav.js?v=20261128-1"
     ></script>
 
     <script
-        src="sale.js?v=20261115-1"
+        src="sale.js?v=20261128-2"
     ></script>
 
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 
 </html>

@@ -22,6 +22,7 @@
     let adminUser = null;
     let dirty = false;
     let previewing = false;
+    let saving = false;
     let draftTimer;
 
     const field = (id) => document.getElementById(id);
@@ -66,6 +67,7 @@
         field("write-cover").value = draft.cover || "";
         field("write-pinned").checked = Boolean(draft.pinned);
         field("write-public").checked = draft.isPublic !== false;
+        updateSaveLabel();
         body.value = draft.body || "";
         updateGameField();
         updateStats();
@@ -96,8 +98,12 @@
 
     function saveDraft() {
         if (!dirty) return;
-        localStorage.setItem(draftKey, JSON.stringify(collectDraft()));
-        saveState.textContent = "下書きを保存しました";
+        try {
+            localStorage.setItem(draftKey, JSON.stringify(collectDraft()));
+            if (!saving) saveState.textContent = "下書きを保存しました";
+        } catch (_) {
+            if (!saving) saveState.textContent = "端末に下書きを保存できません";
+        }
     }
 
     function scheduleDraft() {
@@ -119,7 +125,11 @@
         body.hidden = previewing;
         preview.hidden = !previewing;
         field("toggle-preview").classList.toggle("active", previewing);
+        field("toggle-preview").setAttribute("aria-pressed", String(previewing));
         field("toggle-preview").textContent = previewing ? "編集" : "プレビュー";
+        const mobilePreview = document.querySelector('#mobile-write-toolbar [data-command="preview"]');
+        mobilePreview.setAttribute("aria-pressed", String(previewing));
+        mobilePreview.textContent = previewing ? "編集" : "見る";
         if (previewing) preview.innerHTML = common.markdownToHtml(body.value);
     }
 
@@ -186,6 +196,10 @@
         updateStats();
     });
     field("write-category").addEventListener("change", updateGameField);
+    function updateSaveLabel() {
+        field("save-writing").textContent = field("write-public").checked ? "公開で保存" : "非公開で保存";
+    }
+    field("write-public").addEventListener("change", updateSaveLabel);
 
     window.addEventListener("beforeunload", (event) => {
         if (!dirty) return;
@@ -194,8 +208,11 @@
         event.returnValue = "";
     });
 
-    function goBack() {
-        if (dirty && !window.confirm("保存していない変更があります。ページを離れますか？下書きはこの端末に残ります。")) return;
+    async function goBack() {
+        if (saving) return;
+        if (dirty && !await window.KioraUi.confirm("下書きはこの端末に残ります。編集画面を離れますか？", { accept: "戻る" })) return;
+        saveDraft();
+        dirty = false;
         const fallback = requestedGameId
             ? `game.html?id=${encodeURIComponent(requestedGameId)}`
             : "writing.html";
@@ -239,18 +256,7 @@
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (!adminUser) return;
-        setMessage("保存しています…");
-        saveState.textContent = "保存中…";
-        let coverUrl;
-        try {
-            coverUrl = await uploadCover();
-        } catch (error) {
-            setMessage(`カバー画像をアップロードできませんでした：${error.message}`, true);
-            saveState.textContent = "保存できませんでした";
-            saveDraft();
-            return;
-        }
+        if (!adminUser || saving) return;
 
         const payload = {
             title: field("write-title").value.trim(),
@@ -262,7 +268,6 @@
                 ? Number(field("write-game").value)
                 : null,
             published_at: new Date(`${field("write-date").value}T00:00:00+09:00`).toISOString(),
-            cover_url: coverUrl,
             tags: field("write-tags").value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean),
             sort_order: field("write-sort").value === "" ? null : Number(field("write-sort").value),
             is_pinned: field("write-pinned").checked,
@@ -270,25 +275,42 @@
         };
         if (!payload.title || !payload.body) {
             setMessage("タイトルと本文を入力してください。", true);
+            if (!payload.body) togglePreview(false);
+            (payload.title ? body : field("write-title")).focus();
             saveDraft();
             return;
         }
 
-        const result = await auth.write(
-            currentWriting ? "writing_update" : "writing_create",
-            currentWriting ? { id: currentWriting.id, data: payload } : { data: payload },
-            () => currentWriting
-                ? db.from("writings").update(payload).eq("id", currentWriting.id).select("id").single()
-                : db.from("writings").insert(payload).select("id").single()
-        );
-        if (result.error) {
-            setMessage(`保存できませんでした：${result.error.message}`, true);
+        saving = true;
+        window.clearTimeout(draftTimer);
+        field("save-writing").disabled = true;
+        field("write-back").disabled = true;
+        field("delete-writing").disabled = true;
+        setMessage("保存しています…");
+        saveState.textContent = "保存中…";
+        let result;
+        try {
+            payload.cover_url = await uploadCover();
+            result = await auth.write(
+                currentWriting ? "writing_update" : "writing_create",
+                currentWriting ? { id: currentWriting.id, data: payload } : { data: payload },
+                () => currentWriting
+                    ? db.from("writings").update(payload).eq("id", currentWriting.id).select("id").single()
+                    : db.from("writings").insert(payload).select("id").single()
+            );
+            if (result.error) throw result.error;
+        } catch (error) {
+            setMessage(`保存できませんでした：${error.message}`, true);
             saveState.textContent = "保存できませんでした";
             saveDraft();
+            saving = false;
+            field("save-writing").disabled = false;
+            field("write-back").disabled = false;
+            field("delete-writing").disabled = false;
             return;
         }
 
-        await removeOldCover(currentWriting?.cover_url, coverUrl);
+        await removeOldCover(currentWriting?.cover_url, payload.cover_url).catch(console.warn);
         localStorage.removeItem(draftKey);
         dirty = false;
         saveState.textContent = "保存しました";
@@ -303,8 +325,8 @@
     });
 
     field("delete-writing").addEventListener("click", async () => {
-        if (auth.role !== "owner") return;
-        if (!currentWriting || !window.confirm(`「${currentWriting.title}」を削除しますか？`)) return;
+        if (auth.role !== "owner" || saving) return;
+        if (!currentWriting || !await window.KioraUi.confirm(`「${currentWriting.title}」を削除しますか？`, { accept: "削除する", danger: true })) return;
         const { error } = await db.from("writings").delete().eq("id", currentWriting.id);
         if (error) {
             setMessage(`削除できませんでした：${error.message}`, true);
@@ -318,16 +340,16 @@
     });
 
     document.addEventListener("keydown", (event) => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        if (!editor.hidden && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
             event.preventDefault();
             form.requestSubmit();
         }
     });
 
     await auth.initialize(db);
+    const writingBack = { href: "writing.html", label: "ノート一覧に戻る" };
     if (!(auth.can("writing:create") || auth.can("writing:edit"))) {
-        gateStatus.textContent = "このページは管理者専用です。ホームへ戻ります…";
-        window.setTimeout(() => { window.location.replace("index.html"); }, 900);
+        window.KioraUi.denied(gateStatus, auth.role, writingBack);
         return;
     }
     adminUser = auth.state.identity || auth.role;
@@ -338,7 +360,9 @@
             ? await auth.readForEditor("writing_get", { id: writingId })
             : await db.from("writings").select("*").eq("id", writingId).maybeSingle();
         if (error || !data || data.category === "archive") {
-            gateStatus.textContent = error?.message || "文章が見つかりません。";
+            window.KioraUi.unavailable(gateStatus, {
+                error, title: "ノートが見つかりません", message: "ノート一覧から開き直してください。", back: writingBack
+            });
             return;
         }
         currentWriting = data;
@@ -386,5 +410,14 @@
     editor.hidden = false;
     field("mobile-write-toolbar").hidden = false;
     saveState.textContent = "準備完了";
+    window.addEventListener("kiora:authchange", () => {
+        if (auth.can("writing:edit") || editor.hidden) return;
+        saveDraft();
+        adminUser = null;
+        editor.hidden = true;
+        field("mobile-write-toolbar").hidden = true;
+        saveState.textContent = "";
+        window.KioraUi.denied(gateStatus, auth.role, writingBack);
+    });
     updateStats();
 })();

@@ -5,18 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3eef3">
     <title>かきもの編集 · Kiora</title>
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="write.css?v=20261108-1">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <link rel="stylesheet" href="write-editor.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261128-3">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
-<body data-page="writing">
+<body data-page="writing" class="editorial-page">
     <header class="write-nav">
         <button id="write-back" type="button">← 戻る</button>
         <a href="index.html">KIORA.SPACE</a>
-        <span id="save-state">確認中…</span>
+        <span id="save-state" role="status">確認中…</span>
     </header>
 
     <p id="write-gate-status" class="write-gate-status">編集権限を確認しています…</p>
@@ -71,9 +75,9 @@
                     <button type="button" data-command="link" title="リンク">リンク</button>
                     <button type="button" data-wrap="`" title="行内コード">コード</button>
                     <button type="button" data-command="rule" title="区切り線">—</button>
-                    <button id="toggle-preview" type="button">プレビュー</button>
+                    <button id="toggle-preview" type="button" aria-pressed="false" aria-controls="write-preview">プレビュー</button>
                 </div>
-                <textarea id="write-body" rows="24" required spellcheck="true" placeholder="ここから書きはじめる…"></textarea>
+                <textarea id="write-body" rows="24" aria-label="本文" spellcheck="true" placeholder="ここから書きはじめる…"></textarea>
                 <div id="write-preview" class="write-preview" hidden></div>
                 <div class="writing-stats"><span id="word-count">0 文字</span><span id="reading-time">読む時間 約1分</span></div>
             </section>
@@ -93,7 +97,7 @@
 
             <p id="write-message" class="write-message" role="status"></p>
             <div class="write-actions">
-                <button id="save-writing" class="write-save" type="submit">保存</button>
+                <button id="save-writing" class="write-save" type="submit">公開で保存</button>
                 <button id="delete-writing" class="write-delete" type="button" hidden>削除</button>
             </div>
         </form>
@@ -106,17 +110,17 @@
         <button type="button" data-prefix="> ">引用</button>
         <button type="button" data-prefix="- ">リスト</button>
         <button type="button" data-command="link">リンク</button>
-        <button type="button" data-command="preview">見る</button>
+        <button type="button" data-command="preview" aria-pressed="false" aria-controls="write-preview">見る</button>
         <button type="button" data-command="save">保存</button>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="article-common.js?v=20260917-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="write.js?v=20261113-2"></script>
+    <script src="write.js?v=20261128-5"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>

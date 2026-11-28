@@ -7,8 +7,9 @@
     const COVER_WIDTH = 112;
     const COVER_HEIGHT = 148;
     const COLUMNS = 6;
-    const COLORS = ["#82cddd", "#e9a6c4", "#edcf78", "#b5a6d6", "#9acdb7"];
+    const COLORS = ["#92bddf", "#ecb6c4", "#f5cc94", "#b0aedc", "#addcd5"];
     const FONT = '"Yu Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    const TITLE_FONT = '"Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif';
 
     function sorted(rows) {
         return [...rows].sort((a, b) => (a.sort_order ?? 999999) - (b.sort_order ?? 999999) || String(a.id).localeCompare(String(b.id)));
@@ -23,15 +24,36 @@
         }));
         const gameCount = ordered.reduce((total, row) => total + row.games.length, 0);
         if (!board || !gameCount) return { rows: ordered, gameCount: 0, height: 0 };
-        const cardHeight = showNames ? 190 : 164;
+        const measure = document.createElement("canvas").getContext("2d");
+        const linesFor = (value, width, font) => {
+            measure.font = font;
+            return wrapText(measure, value, width);
+        };
+        const title = linesFor(board.title || "タイトル未設定", 920, `600 43px ${TITLE_FONT}`);
+        const description = linesFor(board.description, 920, `16px ${FONT}`);
+        const headerHeight = 140 + title.length * 56 + description.length * 24;
         ordered.forEach((row) => {
-            row.height = Math.max(184, 30 + Math.ceil(row.games.length / COLUMNS) * cardHeight);
+            row.title = linesFor(row.section.title || "名前のない段", 178, `600 24px ${TITLE_FONT}`);
+            row.description = linesFor(row.section.description, 178, `13px ${FONT}`);
+            row.cards = row.games.map((game) => ({
+                game,
+                title: showNames ? linesFor(game.title || "タイトル未設定", COVER_WIDTH, `13px ${FONT}`) : []
+            }));
+            let offset = 20;
+            for (let index = 0; index < row.cards.length; index += COLUMNS) {
+                const band = row.cards.slice(index, index + COLUMNS);
+                for (const card of band) card.offset = offset;
+                offset += COVER_HEIGHT + 19 + Math.max(...band.map((card) => card.title.length)) * 18;
+            }
+            row.height = Math.max(152, offset + 4, 89 + row.title.length * 33 + row.description.length * 19);
         });
         return {
             rows: ordered,
             gameCount,
-            cardHeight,
-            height: 196 + ordered.reduce((total, row) => total + row.height + 10, 0) + 88
+            title,
+            description,
+            headerHeight,
+            height: headerHeight + ordered.reduce((total, row) => total + row.height + 10, 0) + 78
         };
     }
 
@@ -65,11 +87,26 @@
         ctx.closePath();
     }
 
-    function fitText(ctx, value, maxWidth) {
-        let text = String(value || "");
-        if (ctx.measureText(text).width <= maxWidth) return text;
-        while (text && ctx.measureText(`${text}…`).width > maxWidth) text = text.slice(0, -1);
-        return `${text}…`;
+    function wrapText(ctx, value, maxWidth) {
+        const lines = [];
+        let line = "";
+        const text = String(value || "").trim();
+        const letters = typeof Intl.Segmenter === "function"
+            ? Array.from(new Intl.Segmenter("ja").segment(text), ({ segment }) => segment)
+            : Array.from(text);
+        for (const letter of letters) {
+            if (line && ctx.measureText(line + letter).width > maxWidth) {
+                lines.push(line.trimEnd());
+                line = "";
+            }
+            if (line || letter.trim()) line += letter;
+        }
+        if (line) lines.push(line.trimEnd());
+        return lines;
+    }
+
+    function drawLines(ctx, lines, x, y, spacing) {
+        lines.forEach((line, index) => ctx.fillText(line, x, y + index * spacing));
     }
 
     function drawCover(ctx, game, image, x, y, showNames) {
@@ -87,11 +124,12 @@
             ctx.fillStyle = "#a687af";
             ctx.font = `600 23px ${FONT}`;
             ctx.textAlign = "center";
-            ctx.fillText("✦", x + COVER_WIDTH / 2, y + 70);
+            ctx.fillText("✦", x + COVER_WIDTH / 2, y + (showNames ? 79 : 31));
             if (!showNames) {
                 ctx.fillStyle = "#78687c";
                 ctx.font = `12px ${FONT}`;
-                ctx.fillText(fitText(ctx, game.title || "タイトル未設定", COVER_WIDTH - 16), x + COVER_WIDTH / 2, y + 99);
+                const lines = wrapText(ctx, game.title || "タイトル未設定", COVER_WIDTH - 14);
+                drawLines(ctx, lines.slice(0, 7), x + COVER_WIDTH / 2, y + 54, 13);
             }
         }
         ctx.restore();
@@ -102,9 +140,9 @@
     }
 
     async function render({ board, sections = [], items = [], games = [], showNames = true, pixelRatio = 1, safeUrl = (value) => value }) {
+        await document.fonts?.ready;
         const plan = layout(board, sections, items, games, showNames);
         if (!plan.gameCount) return { canvas: null, gameCount: 0, missingCovers: 0 };
-        await document.fonts?.ready;
         const ratio = Math.max(1, Math.min(2, Number(pixelRatio) || 1));
         const canvas = document.createElement("canvas");
         canvas.width = Math.ceil(PAGE_WIDTH * ratio);
@@ -118,68 +156,63 @@
         const images = new Map(loaded);
         const missingCovers = loaded.filter(([, image]) => !image).length;
 
-        ctx.fillStyle = "#fffcf8";
+        ctx.fillStyle = "#fbfafc";
         ctx.fillRect(0, 0, PAGE_WIDTH, plan.height);
         const wash = ctx.createLinearGradient(0, 0, PAGE_WIDTH, 190);
-        wash.addColorStop(0, "#eaf8fa");
-        wash.addColorStop(.58, "#f8f4fb");
-        wash.addColorStop(1, "#fff0f4");
+        wash.addColorStop(0, "#edf6fd");
+        wash.addColorStop(.62, "#efebfa");
+        wash.addColorStop(1, "#fff3dd");
         ctx.fillStyle = wash;
-        ctx.fillRect(0, 0, PAGE_WIDTH, 188);
-        ctx.fillStyle = "#83d0dd";
-        ctx.fillRect(0, 0, 9, 188);
-        ctx.fillStyle = "#665d72";
+        ctx.fillRect(0, 0, PAGE_WIDTH, plan.headerHeight - 22);
+        ctx.fillStyle = "#e9a98d";
+        ctx.fillRect(PADDING, 30, 3, 24);
+        ctx.fillStyle = "#526680";
         ctx.font = `700 15px ${FONT}`;
-        ctx.fillText("わたしのゲーム棚  /  好きな作品の記録", PADDING, 44);
-        ctx.fillStyle = "#3d4d61";
-        ctx.font = `700 43px ${FONT}`;
-        ctx.fillText(fitText(ctx, board.title || "タイトル未設定", 900), PADDING, 104);
-        if (board.description) {
-            ctx.fillStyle = "#6d6875";
-            ctx.font = `16px ${FONT}`;
-            ctx.fillText(fitText(ctx, board.description, 900), PADDING, 139);
-        }
+        ctx.fillText("Kiora / ゲームの順位表", PADDING + 15, 48);
+        ctx.fillStyle = "#223653";
+        ctx.font = `600 43px ${TITLE_FONT}`;
+        drawLines(ctx, plan.title, PADDING, 112, 56);
+        ctx.fillStyle = "#526680";
+        ctx.font = `16px ${FONT}`;
+        drawLines(ctx, plan.description, PADDING, 86 + plan.title.length * 56, 24);
         ctx.textAlign = "right";
-        ctx.fillStyle = "#8d688b";
+        ctx.fillStyle = "#526680";
         ctx.font = `700 16px ${FONT}`;
         ctx.fillText(`${plan.gameCount} 作品`, PAGE_WIDTH - PADDING, 104);
         ctx.textAlign = "left";
-        ctx.fillStyle = "#e8b4cd";
-        ctx.fillRect(PADDING, 169, PAGE_WIDTH - PADDING * 2, 2);
+        ctx.fillStyle = "#c4cede";
+        ctx.fillRect(PADDING, plan.headerHeight - 22, PAGE_WIDTH - PADDING * 2, 1);
 
-        let y = 196;
+        let y = plan.headerHeight;
         plan.rows.forEach((row, index) => {
             const accent = COLORS[index % COLORS.length];
-            ctx.fillStyle = index % 2 ? "#fcf8fb" : "#f4f9fa";
-            roundRect(ctx, PADDING, y, PAGE_WIDTH - PADDING * 2, row.height, 13);
-            ctx.fill();
+            ctx.fillStyle = index % 2 ? "#f6f1fa" : "#edf6fd";
+            ctx.fillRect(PADDING, y, PAGE_WIDTH - PADDING * 2, row.height);
             ctx.fillStyle = accent;
             roundRect(ctx, PADDING, y, 7, row.height, 3);
             ctx.fill();
-            ctx.fillStyle = "#88718a";
+            ctx.fillStyle = "#526680";
             ctx.font = `700 13px ${FONT}`;
             ctx.fillText(`段 ${String(index + 1).padStart(2, "0")}`, PADDING + 25, y + 36);
-            ctx.fillStyle = "#4c4659";
-            ctx.font = `700 23px ${FONT}`;
-            ctx.fillText(fitText(ctx, row.section.title || "名前のない段", 170), PADDING + 25, y + 73);
-            if (row.section.description) {
-                ctx.fillStyle = "#817986";
-                ctx.font = `12px ${FONT}`;
-                ctx.fillText(fitText(ctx, row.section.description, 170), PADDING + 25, y + 99);
-            }
+            ctx.fillStyle = "#223653";
+            ctx.font = `600 24px ${TITLE_FONT}`;
+            drawLines(ctx, row.title, PADDING + 25, y + 73, 33);
+            ctx.fillStyle = "#526680";
+            ctx.font = `13px ${FONT}`;
+            drawLines(ctx, row.description, PADDING + 25, y + 67 + row.title.length * 33, 19);
             if (!row.games.length) {
-                ctx.fillStyle = "#9f929e";
+                ctx.fillStyle = "#526680";
                 ctx.font = `13px ${FONT}`;
                 ctx.fillText("まだ作品がありません", 310, y + 75);
             }
-            row.games.forEach((game, gameIndex) => {
+            row.cards.forEach(({ game, title, offset }, gameIndex) => {
                 const x = 300 + (gameIndex % COLUMNS) * CARD_WIDTH;
-                const cardY = y + 20 + Math.floor(gameIndex / COLUMNS) * plan.cardHeight;
+                const cardY = y + offset;
                 drawCover(ctx, game, images.get(String(game.id)), x, cardY, showNames);
                 if (showNames) {
-                    ctx.fillStyle = "#554d5d";
-                    ctx.font = `12px ${FONT}`;
-                    ctx.fillText(fitText(ctx, game.title || "タイトル未設定", COVER_WIDTH), x, cardY + COVER_HEIGHT + 18);
+                    ctx.fillStyle = "#223653";
+                    ctx.font = `13px ${FONT}`;
+                    drawLines(ctx, title, x, cardY + COVER_HEIGHT + 17, 18);
                 }
             });
             y += row.height + 10;

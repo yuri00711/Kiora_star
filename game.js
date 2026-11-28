@@ -25,8 +25,12 @@
         element.hidden = !value;
     };
 
+    const showMissingGame = error => window.KioraUi.unavailable(status, {
+        error, title: "ゲーム記録が見つかりません", message: "ゲーム一覧から作品を探してください。",
+        back: { href: "games.html", label: "ゲーム一覧へ" }
+    });
     if (!id) {
-        status.textContent = "缺少游戏档案 ID。";
+        showMissingGame();
         return;
     }
 
@@ -35,7 +39,7 @@
         auth.initialize(db)
     ]);
     if (error || !game) {
-        status.textContent = error?.message || "这条游戏档案不存在。";
+        showMissingGame(error);
         return;
     }
     window.KioraDetailState = window.KioraDetailState || {};
@@ -101,6 +105,28 @@
     });
     tagContainer.hidden = !tags.length;
     document.getElementById("game-detail-keywords-label").hidden = !tags.length;
+
+    function renderStoreLinks(record) {
+        const storeLinks = document.getElementById("game-detail-store-links");
+        const links = [
+            { label: "公式サイト", url: record.official_site_url },
+            ...common.normalizeStoreLinks(record.store_links)
+        ];
+        storeLinks.replaceChildren();
+        links.forEach((item) => {
+            const url = common.safeUrl(item.url);
+            if (!url) return;
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = `${item.label || "ストア"} ↗`;
+            storeLinks.append(link);
+        });
+        storeLinks.hidden = !storeLinks.childElementCount;
+    }
+    renderStoreLinks(game);
+    window.addEventListener("kiora:game-detail-updated", (event) => renderStoreLinks(event.detail.game));
 
     const note = common.firstValue(game, ["note", "long_review", "review"]);
     if (note) {

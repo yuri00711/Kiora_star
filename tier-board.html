@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ゲーム・ティア · Kiora</title>
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="tier-board.css?v=20260915-1">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
-    <link rel="stylesheet" href="tier-board-refined.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="tier-board-refined.css?v=20261128-2">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 <body data-page="games">
     <div class="tier-sky" aria-hidden="true"><span></span><span></span></div>
@@ -24,11 +27,23 @@
         <article id="tier-board" class="tier-board" hidden>
             <header class="board-heading"><div><p>選んだボード</p><h2 id="board-title"></h2><span id="board-description"></span></div><div id="board-editor-actions"></div></header>
             <div id="tier-sections" class="tier-sections"></div>
-            <section id="unassigned-section" class="unassigned-section" hidden><header><p>未分類のゲーム</p><span>表紙を好きな段へ移動できます。</span></header><div id="unassigned-games" class="unassigned-games"></div></section>
+            <section id="unassigned-section" class="unassigned-section" hidden><header><p>未分類のゲーム</p><span>表紙をドラッグするか、移動先を選びます。</span></header><div id="unassigned-games" class="unassigned-games"></div></section>
         </article>
     </main>
+    <dialog id="tier-form-dialog" class="tier-form-dialog" aria-labelledby="tier-form-title">
+        <form id="tier-form">
+            <h2 id="tier-form-title"></h2>
+            <label>タイトル<input name="title" required></label>
+            <label>説明<textarea name="description" rows="3"></textarea></label>
+            <p id="tier-form-status" role="status"></p>
+            <footer>
+                <button id="tier-form-cancel" type="button">キャンセル</button>
+                <button type="submit">保存</button>
+            </footer>
+        </form>
+    </dialog>
     <div id="tier-export-dialog" class="tier-export-dialog" role="dialog" aria-modal="true" aria-labelledby="tier-export-title" hidden>
-        <button class="tier-export-backdrop" type="button" data-tier-export-close aria-label="閉じる"></button>
+        <button class="tier-export-backdrop" type="button" data-tier-export-close aria-label="閉じる" tabindex="-1"></button>
         <section class="tier-export-panel">
             <header class="tier-export-header">
                 <div><p>画像を書き出す</p><h2 id="tier-export-title">ボードのプレビュー</h2></div>
@@ -48,13 +63,13 @@
     </div>
     <footer class="tier-footer"><span>KIORA / KIORA.SPACE</span><span>ひみつのゲーム記録</span></footer>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="article-common.js"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="tier-export.js?v=20261115-1"></script>
-    <script src="tier-board.js?v=20261115-1"></script>
+    <script src="tier-export.js?v=20261128-2"></script>
+    <script src="tier-board.js?v=20261128-5"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>

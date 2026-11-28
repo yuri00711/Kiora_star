@@ -5,6 +5,8 @@
     const auth = window.KioraAuth;
     const statusLine = document.getElementById("tier-status");
     const boardRoot = document.getElementById("tier-board");
+    const ui = window.KioraUi;
+    const gamesLink = { href: "games.html", label: "ゲーム一覧に戻る" };
     let games = [];
     let boards = [];
     let sections = [];
@@ -25,20 +27,21 @@
             auth.initialize(db)
         ]);
         isAdmin = auth.can("tier-board:create") || auth.can("tier-board:edit");
-        if (boardsResult.error) {
-            statusLine.textContent = boardsResult.error.message.includes("tier_boards")
-                ? "ティア表はまだ有効になっていません。先に supabase-games-migration.sql を実行してください。"
-                : `ティア表を読み込めません：${boardsResult.error.message}`;
+        if (gamesResult.error || boardsResult.error) {
+            ui.unavailable(statusLine, { error: true, back: gamesLink });
             return;
         }
         games = gamesResult.data || [];
         boards = (boardsResult.data || []).sort(byOrder);
         const requested = params.get("id");
-        activeBoard = boards.find((board) => String(board.id) === requested) || boards[0] || null;
+        activeBoard = requested ? boards.find((board) => String(board.id) === requested) || null : boards[0] || null;
         renderAdminHeader();
         renderTabs();
         if (activeBoard) await loadBoard(activeBoard.id);
-        else {
+        else if (requested) {
+            ui.unavailable(statusLine, { title: "ティア表が見つかりません", message: "ボード一覧から選び直してください。", back: { href: "tier-board.html", label: "ボード一覧へ" } });
+            boardRoot.hidden = true;
+        } else {
             statusLine.textContent = isAdmin ? "最初のボードを作って、ゲームを並べましょう。" : "公開されているティア表はまだありません。";
             boardRoot.hidden = true;
         }
@@ -50,7 +53,8 @@
             db.from("tier_items").select("id,board_id,section_id,game_id,sort_order,created_at,updated_at").eq("board_id", boardId).order("sort_order", { ascending: true, nullsFirst: false })
         ]);
         if (sectionResult.error || itemResult.error) {
-            statusLine.textContent = sectionResult.error?.message || itemResult.error?.message;
+            boardRoot.hidden = true;
+            ui.unavailable(statusLine, { error: true, back: gamesLink });
             return;
         }
         sections = (sectionResult.data || []).sort(byOrder);
@@ -138,10 +142,12 @@
         const article = document.createElement("section");
         article.className = "tier-section";
         article.dataset.sectionId = section.id;
+        article.setAttribute("aria-labelledby", `tier-label-${section.id}`);
         const heading = document.createElement("header");
         const copy = document.createElement("div");
         const number = document.createElement("p"); number.textContent = `ティア ${String(index + 1).padStart(2, "0")}`;
         const title = document.createElement("h3"); title.textContent = section.title;
+        title.id = `tier-label-${section.id}`;
         const description = document.createElement("span"); description.textContent = section.description || ""; description.hidden = !section.description;
         copy.append(number, title, description);
         heading.append(copy);
@@ -152,13 +158,14 @@
             handle.setAttribute("aria-label", "段を移動");
             handle.dataset.dragKind = "tier";
             handle.dataset.dragId = section.id;
-            controls.append(
-                handle,
-                button("↑", () => shiftTier(section.id, -1), "tier-order-button"),
-                button("↓", () => shiftTier(section.id, 1), "tier-order-button"),
-                button("編集", () => editTier(section))
-            );
-            if (auth.role === "owner") controls.append(button("×", () => deleteTier(section), "danger-button"));
+            const up = button("↑", () => shiftTier(section.id, -1), "tier-order-button");
+            const down = button("↓", () => shiftTier(section.id, 1), "tier-order-button");
+            up.setAttribute("aria-label", "段を上へ");
+            down.setAttribute("aria-label", "段を下へ");
+            up.disabled = index === 0;
+            down.disabled = index === sections.length - 1;
+            controls.append(handle, up, down, button("編集", () => editTier(section)));
+            if (auth.role === "owner") controls.append(button("段を削除", () => deleteTier(section), "danger-button"));
             heading.append(controls);
         }
         const dropzone = document.createElement("div");
@@ -197,10 +204,30 @@
             handle.dataset.dragKind = "game";
             handle.dataset.dragId = game.id;
             tile.append(handle);
-            if (item) {
-                if (auth.role === "owner") tile.append(button("×", () => removeGame(item), "remove-game"));
-            } else if (sections.length) {
-                tile.append(button("＋", () => moveGame(game.id, sections[0].id), "quick-add-game"));
+            const destinations = sections.filter((section) => String(section.id) !== String(item?.section_id));
+            if (destinations.length || (item && auth.role === "owner")) {
+                const select = document.createElement("select");
+                select.className = "tier-game-destination";
+                select.setAttribute("aria-label", `${game.title || "ゲーム"}の移動先`);
+                select.append(new Option("移動先…", ""));
+                destinations.forEach((section) => select.append(new Option(section.title, section.id)));
+                if (item && auth.role === "owner") select.append(new Option("未分類へ戻す", "unassigned"));
+                select.addEventListener("change", async () => {
+                    const destination = select.value;
+                    if (!destination) return;
+                    select.disabled = true;
+                    try {
+                        if (destination === "unassigned") await removeGame(item);
+                        else await moveGame(game.id, destination);
+                    } finally {
+                        select.value = "";
+                        select.disabled = false;
+                        [...document.querySelectorAll(".tier-game[data-game-id]")].find((node) =>
+                            node.dataset.gameId === String(game.id)
+                        )?.querySelector(".tier-game-destination, .game-drag-handle")?.focus({ preventScroll: true });
+                    }
+                });
+                tile.append(select);
             }
         }
         return tile;
@@ -219,62 +246,99 @@
         }
     }
 
-    async function createBoard() {
-        const title = prompt("ティアボードのタイトル");
-        if (!title?.trim()) return;
-        const description = prompt("説明（任意）") || null;
-        const payload = { title: title.trim(), description, sort_order: boards.length };
+    const formDialog = document.getElementById("tier-form-dialog");
+    const metadataForm = document.getElementById("tier-form");
+    const formStatus = document.getElementById("tier-form-status");
+    function openMetadataForm(heading, record, save) {
+        const title = metadataForm.elements.namedItem("title");
+        const description = metadataForm.elements.namedItem("description");
+        const submit = metadataForm.querySelector('[type="submit"]');
+        const cancel = document.getElementById("tier-form-cancel");
+        document.getElementById("tier-form-title").textContent = heading;
+        title.value = record?.title || "";
+        description.value = record?.description || "";
+        formStatus.textContent = "";
+        metadataForm.onsubmit = async (event) => {
+            event.preventDefault();
+            if (submit.disabled) return;
+            if (!title.value.trim()) {
+                formStatus.textContent = "タイトルを入力してください。";
+                title.focus();
+                return;
+            }
+            submit.disabled = true;
+            cancel.disabled = true;
+            formStatus.textContent = "保存しています…";
+            try {
+                await save(title.value.trim(), description.value.trim() || null);
+                formDialog.close();
+            } catch (error) {
+                formStatus.textContent = `保存できませんでした：${error.message}`;
+            } finally {
+                submit.disabled = false;
+                cancel.disabled = false;
+            }
+        };
+        formDialog.showModal();
+        title.focus();
+    }
+    document.getElementById("tier-form-cancel").onclick = () => {
+        if (!metadataForm.querySelector('[type="submit"]').disabled) formDialog.close();
+    };
+    formDialog.addEventListener("cancel", (event) => {
+        if (metadataForm.querySelector('[type="submit"]').disabled) event.preventDefault();
+    });
+
+    function createBoard() { openMetadataForm("新しいボード", null, saveNewBoard); }
+    async function saveNewBoard(title, description) {
+        const payload = { title, description, sort_order: boards.length };
         const { data, error } = await auth.write("tier_board_create", payload, () => db.from("tier_boards").insert(payload).select("id,title,description,sort_order,created_at,updated_at").single());
-        if (error) return alert(`作成できませんでした：${error.message}`);
+        if (error) throw error;
         boards.push(data); activeBoard = data; sections = []; items = [];
         history.replaceState(history.state, "", `?id=${encodeURIComponent(data.id)}`);
         renderTabs(); renderBoard();
     }
 
-    async function editBoard() {
-        const title = prompt("ティアボードのタイトル", activeBoard.title);
-        if (!title?.trim()) return;
-        const description = prompt("説明（任意）", activeBoard.description || "") || null;
-        const payload = { id: activeBoard.id, title: title.trim(), description };
-        const { error } = await auth.write("tier_board_update", payload, () => db.from("tier_boards").update({ title: payload.title, description }).eq("id", activeBoard.id));
-        if (error) return alert(`保存できませんでした：${error.message}`);
-        Object.assign(activeBoard, { title: title.trim(), description }); renderTabs(); renderBoard();
+    function editBoard() {
+        openMetadataForm("ボードを編集", activeBoard, async (title, description) => {
+            const payload = { id: activeBoard.id, title, description };
+            const { error } = await auth.write("tier_board_update", payload, () => db.from("tier_boards").update({ title, description }).eq("id", activeBoard.id));
+            if (error) throw error;
+            Object.assign(activeBoard, { title, description }); renderTabs(); renderBoard();
+        });
     }
 
     async function deleteBoard() {
         if (auth.role !== "owner") return;
-        if (!confirm(`「${activeBoard.title}」と中の段をすべて削除しますか？`)) return;
+        if (!await ui.confirm(`「${activeBoard.title}」と中の段をすべて削除しますか？`, { accept: "削除する", danger: true })) return;
         const { error } = await db.from("tier_boards").delete().eq("id", activeBoard.id);
-        if (error) return alert(`削除できませんでした：${error.message}`);
+        if (error) return ui.notify("ボードを削除できませんでした。");
         boards = boards.filter((board) => board !== activeBoard); activeBoard = boards[0] || null; renderTabs();
         if (activeBoard) await loadBoard(activeBoard.id); else { boardRoot.hidden = true; statusLine.hidden = false; statusLine.textContent = "最初のボードを作って、ゲームを並べましょう。"; }
     }
 
-    async function createTierSection() {
-        const title = prompt("段のタイトル");
-        if (!title?.trim()) return;
-        const description = prompt("段の説明（任意）") || null;
-        const payload = { board_id: activeBoard.id, title: title.trim(), description, sort_order: sections.length };
+    function createTierSection() { openMetadataForm("段を追加", null, saveNewSection); }
+    async function saveNewSection(title, description) {
+        const payload = { board_id: activeBoard.id, title, description, sort_order: sections.length };
         const { data, error } = await auth.write("tier_section_create", payload, () => db.from("tier_sections").insert(payload).select("id,board_id,title,description,sort_order,created_at,updated_at").single());
-        if (error) return alert(`作成できませんでした：${error.message}`);
+        if (error) throw error;
         sections.push(data); renderBoard();
     }
 
-    async function editTier(section) {
-        const title = prompt("段のタイトル", section.title);
-        if (!title?.trim()) return;
-        const description = prompt("段の説明（任意）", section.description || "") || null;
-        const payload = { id: section.id, title: title.trim(), description };
-        const { error } = await auth.write("tier_section_update", payload, () => db.from("tier_sections").update({ title: payload.title, description }).eq("id", section.id));
-        if (error) return alert(`保存できませんでした：${error.message}`);
-        Object.assign(section, { title: title.trim(), description }); renderBoard();
+    function editTier(section) {
+        openMetadataForm("段を編集", section, async (title, description) => {
+            const payload = { id: section.id, title, description };
+            const { error } = await auth.write("tier_section_update", payload, () => db.from("tier_sections").update({ title, description }).eq("id", section.id));
+            if (error) throw error;
+            Object.assign(section, { title, description }); renderBoard();
+        });
     }
 
     async function deleteTier(section) {
         if (auth.role !== "owner") return;
-        if (!confirm(`段「${section.title}」を削除しますか？ゲームは未分類へ戻ります。`)) return;
+        if (!await ui.confirm(`段「${section.title}」を削除しますか？ゲームは未分類に戻ります。`, { accept: "段を削除", danger: true })) return;
         const { error } = await db.from("tier_sections").delete().eq("id", section.id);
-        if (error) return alert(`削除できませんでした：${error.message}`);
+        if (error) return ui.notify("段を削除できませんでした。");
         sections = sections.filter((item) => item !== section);
         items = items.filter((item) => String(item.section_id) !== String(section.id));
         await persistTierOrder(); renderBoard();
@@ -300,7 +364,7 @@
         const order = sections.map((section, index) => ({ id: section.id, sort_order: index }));
         const result = await auth.write("tier_sections_reorder", { items: order }, () => Promise.all(order.map((entry) => db.from("tier_sections").update({ sort_order: entry.sort_order }).eq("id", entry.id))).then((results) => ({ data: null, error: results.find((entry) => entry.error)?.error || null })));
         const failed = result.error ? { error: result.error } : null;
-        if (failed) alert(`並べ替えに失敗しました：${failed.error.message}`);
+        if (failed) ui.notify("並べ替えを保存できませんでした。");
         sections.forEach((section, index) => { section.sort_order = index; });
     }
 
@@ -318,7 +382,7 @@
             result = await auth.write("tier_item_move", payload, () => db.from("tier_items").insert(payload).select("id,board_id,section_id,game_id,sort_order,created_at,updated_at").single());
             if (!result.error) items.push(result.data);
         }
-        if (result.error) return alert(`移動できませんでした：${result.error.message}`);
+        if (result.error) return ui.notify("ゲームを移動できませんでした。");
         const moved = items.find((item) => String(item.game_id) === String(gameId));
         const arranged = items.filter((item) => String(item.section_id) === String(sectionId) && item !== moved).sort(byOrder);
         arranged.splice(beforeIndex < 0 ? arranged.length : beforeIndex, 0, moved);
@@ -329,7 +393,7 @@
     async function removeGame(item) {
         if (auth.role !== "owner") return;
         const { error } = await db.from("tier_items").delete().eq("id", item.id);
-        if (error) return alert(`取り外せませんでした：${error.message}`);
+        if (error) return ui.notify("ゲームを取り外せませんでした。");
         items = items.filter((entry) => entry !== item); await normalizeItemOrders(); renderBoard();
     }
 
@@ -343,7 +407,7 @@
         });
         const result = await auth.write("tier_items_reorder", { items: updates }, () => Promise.all(updates.map((entry) => db.from("tier_items").update({ sort_order: entry.sort_order }).eq("id", entry.id))).then((results) => ({ data: null, error: results.find((entry) => entry.error)?.error || null })));
         const failed = result.error ? { error: result.error } : null;
-        if (failed) alert(`並べ替えに失敗しました：${failed.error.message}`);
+        if (failed) ui.notify("並べ替えを保存できませんでした。");
     }
 
     function installDragTargets() {
@@ -392,7 +456,7 @@
     function installPointerDrag() {
         document.querySelectorAll("[data-drag-kind]").forEach((handle) => {
             handle.onpointerdown = (event) => {
-                if (event.pointerType === "mouse") return;
+                if (event.pointerType === "mouse" || !event.isPrimary) return;
                 const kind = handle.dataset.dragKind;
                 const id = handle.dataset.dragId;
                 const source = handle.closest(kind === "game" ? ".tier-game" : ".tier-section");
@@ -401,6 +465,7 @@
                 ghost.style.width = `${source.getBoundingClientRect().width}px`;
                 document.body.append(ghost);
                 const move = (pointerEvent) => {
+                    if (pointerEvent.pointerId !== event.pointerId) return;
                     pointerEvent.preventDefault();
                     ghost.style.transform = `translate3d(${pointerEvent.clientX + 12}px, ${pointerEvent.clientY + 12}px, 0)`;
                     document.querySelectorAll(".drag-target").forEach((node) => node.classList.remove("drag-target"));
@@ -408,11 +473,14 @@
                     target?.classList.add("drag-target");
                 };
                 const end = async (pointerEvent) => {
+                    if (pointerEvent.pointerId !== event.pointerId) return;
                     ghost.remove();
-                    const target = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY)?.closest(kind === "game" ? ".tier-game, .tier-dropzone" : ".tier-section");
                     document.querySelectorAll(".drag-target").forEach((node) => node.classList.remove("drag-target"));
                     document.removeEventListener("pointermove", move);
                     document.removeEventListener("pointerup", end);
+                    document.removeEventListener("pointercancel", end);
+                    if (pointerEvent.type === "pointercancel") return;
+                    const target = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY)?.closest(kind === "game" ? ".tier-game, .tier-dropzone" : ".tier-section");
                     if (!target) return;
                     if (kind === "game") {
                         const zone = target.matches(".tier-dropzone") ? target : target.closest(".tier-dropzone");
@@ -421,7 +489,8 @@
                     else await reorderTier(id, target.dataset.sectionId);
                 };
                 document.addEventListener("pointermove", move, { passive: false });
-                document.addEventListener("pointerup", end, { once: true });
+                document.addEventListener("pointerup", end);
+                document.addEventListener("pointercancel", end);
             };
         });
     }
@@ -460,15 +529,14 @@
         showNamesInExport = exportNames.checked;
         exportPreview.replaceChildren();
         exportDownload.disabled = true;
-        const assignedCount = window.KioraTierExport.layout(activeBoard, sections, items, games, showNamesInExport).gameCount;
-        if (!assignedCount) {
-            exportStatus.textContent = "このボードにはまだ作品がありません。段を追加し、未分類のゲームを段へ移動してから書き出してください。";
-            return;
-        }
         exportStatus.textContent = "プレビューを作成しています…";
         try {
             const result = await window.KioraTierExport.render({ board: activeBoard, sections, items, games, showNames: showNamesInExport, safeUrl: safe });
             if (request !== exportRequest || exportDialog.hidden) return;
+            if (!result.canvas) {
+                exportStatus.textContent = "このボードにはまだ作品がありません。段を追加し、未分類のゲームを段へ移動してから書き出してください。";
+                return;
+            }
             exportPreview.append(result.canvas);
             exportDownload.disabled = false;
             exportStatus.textContent = result.missingCovers
@@ -505,7 +573,18 @@
     exportDialog.querySelectorAll("[data-tier-export-close]").forEach((control) => control.addEventListener("click", closeExportDialog));
     exportNames.addEventListener("change", renderExportPreview);
     exportDownload.addEventListener("click", downloadExport);
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !exportDialog.hidden) closeExportDialog(); });
+    document.addEventListener("keydown", (event) => {
+        if (exportDialog.hidden) return;
+        if (event.key === "Escape") closeExportDialog();
+        if (event.key !== "Tab") return;
+        const controls = exportDialog.querySelectorAll(".tier-export-panel :is(button:not(:disabled), input)");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    });
 
     await loadAll();
 })();

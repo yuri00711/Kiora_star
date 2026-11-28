@@ -22,25 +22,25 @@
 
     function parseMusicUrl(provider, value) {
         const source = safeUrl(value);
-        const result = { provider, source, embed: "", externalLabel: "OPEN IN ORIGINAL SOURCE →", youtubeId: "" };
+        const result = { provider, source, embed: "", externalLabel: "配信元で開く ↗", youtubeId: "" };
         if (!source) return result;
         let url;
         try { url = new URL(source); } catch (_) { return result; }
         const host = url.hostname.toLowerCase().replace(/^www\./, "");
 
         if (provider === "netease") {
-            result.externalLabel = "OPEN IN NETEASE MUSIC →";
+            result.externalLabel = "網易雲音楽で開く ↗";
             const hashId = url.hash.match(/[?&]id=(\d+)/)?.[1];
             const songId = url.searchParams.get("id")?.match(/^\d+$/)?.[0] || hashId;
             if ((host === "music.163.com" || host.endsWith(".music.163.com")) && songId) {
                 result.embed = `https://music.163.com/outchain/player?type=2&id=${encodeURIComponent(songId)}&auto=0&height=66`;
             }
         } else if (provider === "spotify") {
-            result.externalLabel = "OPEN IN SPOTIFY →";
+            result.externalLabel = "Spotify で開く ↗";
             const match = url.pathname.match(/^\/(track|album|playlist)\/([A-Za-z0-9]+)\/?/);
             if (host === "open.spotify.com" && match) result.embed = `https://open.spotify.com/embed/${match[1]}/${match[2]}`;
         } else if (provider === "youtube") {
-            result.externalLabel = "WATCH ON YOUTUBE →";
+            result.externalLabel = "YouTube で開く ↗";
             let videoId = "";
             if (host === "youtu.be") videoId = url.pathname.split("/").filter(Boolean)[0] || "";
             if (host === "youtube.com" || host.endsWith(".youtube.com")) {
@@ -51,7 +51,7 @@
                 result.embed = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0`;
             }
         } else if (provider === "apple_music") {
-            result.externalLabel = "OPEN IN APPLE MUSIC →";
+            result.externalLabel = "Apple Music で開く ↗";
             if (host === "music.apple.com" || host === "embed.music.apple.com") {
                 url.hostname = "embed.music.apple.com";
                 result.embed = url.toString();
@@ -81,13 +81,17 @@
         if (window.YT?.Player) return Promise.resolve(window.YT);
         if (youtubeApiPromise) return youtubeApiPromise;
         youtubeApiPromise = new Promise((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error("YouTube player timed out")), 10000);
             const previous = window.onYouTubeIframeAPIReady;
-            window.onYouTubeIframeAPIReady = () => { previous?.(); resolve(window.YT); };
+            window.onYouTubeIframeAPIReady = () => { previous?.(); clearTimeout(timeout); resolve(window.YT); };
             const script = document.createElement("script");
             script.src = "https://www.youtube.com/iframe_api";
             script.async = true;
-            script.onerror = () => reject(new Error("YouTube player unavailable"));
+            script.onerror = () => { clearTimeout(timeout); reject(new Error("YouTube player unavailable")); };
             document.head.append(script);
+        }).catch((error) => {
+            youtubeApiPromise = null;
+            throw error;
         });
         return youtubeApiPromise;
     }
@@ -96,17 +100,35 @@
         const lines = [...container.querySelectorAll(".music-lyric-line")];
         let current = -1;
         lines.forEach((line, index) => { if (Number(line.dataset.time) <= time) current = index; });
-        lines.forEach((line, index) => line.classList.toggle("is-current", index === current));
+        const previous = container.querySelector(".is-current");
+        const active = lines[current];
+        if (previous !== active) {
+            previous?.classList.remove("is-current");
+            previous?.removeAttribute("aria-current");
+            active?.classList.add("is-current");
+            active?.setAttribute("aria-current", "true");
+        }
         if (current >= 0 && Date.now() > state.manualUntil) {
-            lines[current].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+            const row = active.getBoundingClientRect();
+            const frame = container.getBoundingClientRect();
+            if (row.top < frame.top || row.bottom > frame.bottom) {
+                container.scrollTo({ top: container.scrollTop + row.top - frame.top - (frame.height - row.height) / 2,
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+            }
         }
     }
 
     function createPlayer(track, parsed, lyricLines) {
         const shell = create("div", "music-player-shell");
         shell.dataset.provider = track.provider;
+        const showError = () => {
+            shell.dataset.playerState = "error";
+            shell.replaceChildren(create("p", "music-player-fallback", parsed.source
+                ? "プレーヤーを読み込めません。下の配信元から再生できます。"
+                : "この曲の再生リンクがありません。"));
+        };
         if (!parsed.embed) {
-            shell.append(create("p", "music-player-fallback", "Official embed unavailable. Open the original source below."));
+            showError();
             return shell;
         }
 
@@ -115,32 +137,39 @@
             target.id = `music-youtube-${String(track.id).replace(/[^A-Za-z0-9_-]/g, "")}`;
             shell.append(target);
             ensureYoutubeApi().then(() => {
-                if (String(state.currentId) !== String(track.id) || !document.getElementById(target.id)) return;
+                if (!target.isConnected || String(state.currentId) !== String(track.id)) return;
                 state.youtubePlayer = new window.YT.Player(target.id, {
                     host: "https://www.youtube-nocookie.com",
                     videoId: parsed.youtubeId,
                     playerVars: { rel: 0 },
-                    events: { onReady: () => {
-                        state.youtubeTimer = window.setInterval(() => {
-                            const time = Number(state.youtubePlayer?.getCurrentTime?.());
-                            if (Number.isFinite(time)) updateLyrics(lyricLines, time);
-                        }, 500);
-                    } }
+                    events: {
+                        onReady: (event) => {
+                            if (event.target !== state.youtubePlayer) return;
+                            state.youtubeTimer = window.setInterval(() => {
+                                const time = Number(event.target.getCurrentTime?.());
+                                if (Number.isFinite(time)) updateLyrics(lyricLines, time);
+                            }, 500);
+                        },
+                        onStateChange: (event) => {
+                            if (!shell.isConnected) return;
+                            shell.dataset.playerState = event.data === 1 ? "playing" : event.data === 3 ? "loading" : "ready";
+                            shell.closest(".music-record").dataset.playing = String(event.data === 1);
+                        },
+                        onError: () => { if (shell.isConnected) { stopYoutube(); showError(); } }
+                    }
                 });
-            }).catch(() => {
-                shell.replaceChildren(create("p", "music-player-fallback", "YouTube embed unavailable. Use the original source link below."));
-            });
+            }).catch(showError);
             return shell;
         }
 
         const iframe = document.createElement("iframe");
         iframe.src = parsed.embed;
-        iframe.title = `${track.title || "Music"} — official ${track.provider} player`;
+        iframe.title = `${track.title || "音楽"}の再生プレーヤー`;
         iframe.loading = "lazy";
         iframe.allow = "autoplay; encrypted-media; picture-in-picture";
         iframe.referrerPolicy = "strict-origin-when-cross-origin";
         iframe.allowFullscreen = track.provider === "youtube";
-        iframe.addEventListener("error", () => shell.replaceChildren(create("p", "music-player-fallback", "Official player unavailable. Use the source link below.")), { once: true });
+        iframe.addEventListener("error", showError, { once: true });
         shell.append(iframe);
         return shell;
     }
@@ -150,16 +179,18 @@
         const excerpt = clean(track.lyric_excerpt);
         if (!lrc.length && !excerpt) return { section: null, lines: null };
         const section = create("section", "music-lyrics");
-        section.append(create("p", "music-label", "LYRICS"));
+        section.append(create("h5", "music-label", "歌詞"));
         let lines = null;
         if (lrc.length) {
             lines = create("div", "music-lyric-lines");
+            lines.tabIndex = 0;
+            lines.setAttribute("aria-label", "スクロールする歌詞");
             lrc.forEach((entry) => {
                 const line = create("p", "music-lyric-line", entry.text);
                 line.dataset.time = String(entry.time);
                 lines.append(line);
             });
-            ["wheel", "touchstart", "pointerdown"].forEach((type) => lines.addEventListener(type, () => { state.manualUntil = Date.now() + 4000; }, { passive: true }));
+            ["wheel", "touchstart", "pointerdown", "keydown"].forEach((type) => lines.addEventListener(type, () => { state.manualUntil = Date.now() + 4000; }, { passive: true }));
             section.append(lines);
         } else {
             section.append(create("p", "music-lyric-excerpt", excerpt));
@@ -189,6 +220,7 @@
 
     function renderNowPlaying() {
         stopYoutube();
+        state.manualUntil = 0;
         const host = byId("music-now-playing");
         const track = state.tracks.find((item) => String(item.id) === String(state.currentId)) || state.tracks[0];
         host.replaceChildren();
@@ -198,10 +230,11 @@
         const record = create("article", "music-record");
         record.append(createVisual(track));
         const copy = create("div", "music-record-copy");
-        copy.append(create("p", "music-record-index", `NOW PLAYING / ${String(state.tracks.indexOf(track) + 1).padStart(2, "0")}`));
-        copy.append(create("h4", "", track.title || "UNTITLED"));
+        copy.append(create("p", "music-record-index", "選択した曲"));
+        const title = create("h4", "", track.title || "タイトル未設定");
+        title.tabIndex = -1;
+        copy.append(title);
         if (track.artist) copy.append(create("p", "music-artist", track.artist));
-        copy.append(create("p", "music-provider", String(track.provider || "source").replace("_", " ").toUpperCase()));
         const lyrics = createLyrics(track);
         copy.append(createPlayer(track, parsed, lyrics.lines));
         if (parsed.source) {
@@ -213,13 +246,13 @@
         }
         if (track.note) {
             const note = create("section", "music-note");
-            note.append(create("p", "music-label", "MY NOTE"), create("p", "", track.note));
+            note.append(create("h5", "music-label", "ひとこと"), create("p", "", track.note));
             copy.append(note);
         }
         if (lyrics.section) copy.append(lyrics.section);
         if (isAdmin()) {
             const controls = create("div", "music-record-admin");
-            const edit = create("button", "music-edit-button", "EDIT");
+            const edit = create("button", "music-edit-button", "編集");
             edit.type = "button";
             edit.addEventListener("click", () => openMusicEditor(track));
             controls.append(edit);
@@ -239,15 +272,27 @@
             row.classList.toggle("is-current", String(track.id) === String(state.currentId));
             row.append(create("span", "music-list-number", String(index + 1).padStart(2, "0")));
             const copy = create("div", "music-list-copy");
-            copy.append(create("strong", "", track.title || "UNTITLED"));
+            copy.append(create("strong", "", track.title || "タイトル未設定"));
             if (track.artist) copy.append(create("span", "", track.artist));
-            const select = create("button", "music-select-button", String(track.id) === String(state.currentId) ? "PLAYING" : "PLAY →");
+            const current = String(track.id) === String(state.currentId);
+            const select = create("button", "music-select-button", current ? "選択中" : "曲を開く →");
             select.type = "button";
-            select.addEventListener("click", () => { state.currentId = track.id; renderNowPlaying(); renderLibrary(); byId("music-now-playing").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); });
+            select.setAttribute("aria-pressed", String(current));
+            select.setAttribute("aria-label", `${track.title || "曲"}のプレーヤーを開く`);
+            select.addEventListener("click", () => {
+                if (!current) {
+                    state.currentId = track.id;
+                    renderNowPlaying();
+                    renderLibrary();
+                }
+                const host = byId("music-now-playing");
+                host.querySelector("h4")?.focus({ preventScroll: true });
+                host.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+            });
             row.append(copy, select);
             list.append(row);
         });
-        byId("music-count").textContent = `${state.tracks.length} TRACK${state.tracks.length === 1 ? "" : "S"}`;
+        byId("music-count").textContent = `${state.tracks.length} 曲`;
         library.hidden = state.tracks.length < 2;
     }
 
@@ -255,7 +300,7 @@
         const host = byId("music-admin-actions");
         host.replaceChildren();
         if (!isAdmin()) return;
-        const add = create("button", "music-admin-button", "＋ ADD MUSIC");
+        const add = create("button", "music-admin-button", "＋ 曲を追加");
         add.type = "button";
         add.addEventListener("click", () => openMusicEditor(null));
         host.append(add);
@@ -266,7 +311,7 @@
         renderNowPlaying();
         renderLibrary();
         const status = byId("music-status");
-        status.textContent = state.tracks.length ? "" : "No music archived yet.";
+        status.textContent = state.tracks.length ? "" : "保存した曲はまだありません。";
         status.hidden = Boolean(state.tracks.length);
     }
 
@@ -276,7 +321,7 @@
             .order("sort_order", { ascending: true, nullsFirst: false })
             .order("created_at", { ascending: true });
         if (error) {
-            byId("music-status").textContent = "音楽アーカイブは、開かれるのを待っています。";
+            window.KioraUi.unavailable(byId("music-status"), { error, back: { href: "index.html", label: "ホームに戻る" } });
             renderAdminActions();
             return;
         }
@@ -305,8 +350,7 @@
         bridge.openModal(byId("music-modal"));
     }
 
-    byId("music-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
+    window.KioraUi.onSubmit(byId("music-form"), async () => {
         if (!isAdmin()) return;
         const id = clean(byId("music-id").value);
         const payload = {
@@ -333,7 +377,7 @@
     byId("delete-music-btn").addEventListener("click", async () => {
         if (!isOwner()) return;
         const id = clean(byId("music-id").value);
-        if (!id || !window.confirm("确定要从 MUSIC ARCHIVE 删除这条记录吗？")) return;
+        if (!id || !await window.KioraUi.confirm("この曲を音楽アーカイブから削除しますか？", { accept: "削除する", danger: true })) return;
         const { error } = await db.from("music").delete().eq("id", id);
         if (error) { byId("music-form-message").textContent = `删除失败：${error.message}`; return; }
         byId("music-modal").dataset.dirty = "false";

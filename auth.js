@@ -112,6 +112,7 @@
     async function invokeEditorApi(action, payload = {}) {
         const editor = storedEditorSession();
         if (!client || !editor) {
+            if (!editor && authState.role === "editor") publish("viewer");
             return { data: null, error: normalizedError("EDITOR_SESSION_REQUIRED", "Editor session required") };
         }
         let data;
@@ -203,7 +204,10 @@
     }
 
     async function logout() {
-        if (authState.role === "owner" && client) await client.auth.signOut();
+        if (authState.role === "owner" && client) {
+            const { error } = await client.auth.signOut();
+            if (error) throw error;
+        }
         if (authState.role === "editor") clearEditorSession();
         return publish("viewer");
     }

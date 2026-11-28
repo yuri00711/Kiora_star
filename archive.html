@@ -5,40 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>アーカイブ · Kiora</title>
     <meta name="description" content="Kiora's collection and music archive.">
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="style.css?v=20260915-5">
     <link rel="stylesheet" href="cms.css?v=20260915-5">
     <link rel="stylesheet" href="music.css?v=20260914-1">
     <link rel="stylesheet" href="standalone.css?v=20260915-1">
     <link rel="stylesheet" href="site-nav.css?v=20260915-1">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261128-3">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
-<body data-page="archive" class="standalone-body">
+<body data-page="archive" class="editorial-page standalone-body">
     <div class="standalone-atmosphere" aria-hidden="true"><i></i><i></i><i></i><span>✦</span><span>◇</span></div>
     <header id="site-top-nav" class="site-top-nav">
         <div class="site-top-nav-inner">
             <a class="site-top-logo" href="/" aria-label="Kiora home">Kiora</a>
             <nav class="site-desktop-nav" aria-label="Primary navigation">
-                <a href="/" data-page-link="home">HOME</a>
-                <a href="about.html" data-page-link="about">ABOUT</a>
-                <a href="archive.html" data-page-link="archive">ARCHIVE</a>
-                <a href="games.html" data-page-link="games">GAMES</a>
-                <a href="writing.html" data-page-link="writing">WRITING</a>
-                <a href="study.html" data-page-link="study">STUDY</a>
+                <a href="/" data-page-link="home">ホーム</a>
+                <a href="about.html" data-page-link="about">わたしのこと</a>
+                <a href="archive.html" data-page-link="archive">アーカイブ</a>
+                <a href="games.html" data-page-link="games">ゲーム</a>
+                <a href="writing.html" data-page-link="writing">ノート</a>
+                <a href="study.html" data-page-link="study">まなび</a>
             </nav>
-            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="打开页面导航" aria-controls="site-mobile-menu" aria-expanded="false">
-                <span>MENU</span><i aria-hidden="true"></i>
+            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="ナビゲーションを切り替える" aria-controls="site-mobile-menu" aria-expanded="false">
+                <span>メニュー</span><i aria-hidden="true"></i>
             </button>
         </div>
         <nav id="site-mobile-menu" class="site-mobile-menu" aria-label="Mobile navigation" aria-hidden="true">
-            <a href="/" data-page-link="home"><span>01</span>HOME</a>
-            <a href="about.html" data-page-link="about"><span>02</span>ABOUT</a>
-            <a href="archive.html" data-page-link="archive"><span>03</span>ARCHIVE</a>
-            <a href="games.html" data-page-link="games"><span>04</span>GAMES</a>
-            <a href="writing.html" data-page-link="writing"><span>05</span>WRITING</a>
-            <a href="study.html" data-page-link="study"><span>06</span>STUDY</a>
+            <a href="/" data-page-link="home"><span>01</span>ホーム</a>
+            <a href="about.html" data-page-link="about"><span>02</span>わたしのこと</a>
+            <a href="archive.html" data-page-link="archive"><span>03</span>アーカイブ</a>
+            <a href="games.html" data-page-link="games"><span>04</span>ゲーム</a>
+            <a href="writing.html" data-page-link="writing"><span>05</span>ノート</a>
+            <a href="study.html" data-page-link="study"><span>06</span>まなび</a>
         </nav>
     </header>
     <main class="standalone-page standalone-archive">
@@ -47,13 +51,9 @@
             <h1>アーカイブ</h1>
         </header>
 <section
-        class="content-section reveal"
+        class="content-section"
         id="archive"
     >
-
-        <h2>
-            ARCHIVE
-        </h2>
 
         <section class="music-archive" aria-labelledby="music-archive-title">
             <div class="music-sky" aria-hidden="true">
@@ -107,14 +107,14 @@
         </section>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="script.js?v=20261113-2"></script>
-    <script src="music-archive.js?v=20260915-2"></script>
-    <script src="site-nav.js?v=20261109-1"></script>
+    <script src="script.js?v=20261128-5"></script>
+    <script src="music-archive.js?v=20261128-5"></script>
+    <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>
 

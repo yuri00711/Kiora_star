@@ -5,12 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ゲームの全記録 · Kiora</title>
     <meta name="description" content="Kiora private game record and character archive.">
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="game.css?v=20261109-5">
     <link rel="stylesheet" href="game-repo.css?v=20260917-4">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="games-catalogue.css?v=20261128-2">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 <body data-page="games" class="game-record-page">
     <div class="game-sky" aria-hidden="true"></div>
@@ -76,6 +80,14 @@
                 <div id="record-links" class="game-detail-links"></div>
             </section>
 
+            <section id="record-sales-section" class="game-detail-section" hidden>
+                <div class="game-detail-section-heading">
+                    <h2 class="game-detail-label">セール履歴</h2>
+                    <a href="sale.html" id="record-sale-calendar">セールカレンダー →</a>
+                </div>
+                <ul id="record-sales" class="record-sale-history"></ul>
+            </section>
+
             <footer class="game-detail-footer">
                 <a id="record-back-bottom" href="game.html">← ゲームへ戻る</a>
                 <time id="record-updated"></time>
@@ -84,13 +96,13 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="article-common.js?v=20260916-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="game-record.js?v=20261108-2"></script>
+    <script src="game-record.js?v=20261128-5"></script>
     <script src="game-repo.js?v=20260917-4"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>

@@ -4,14 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>いま遊んでいる · Kiora</title>
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="settings-editor.css?v=20260916-1">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261128-3">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
-<body data-page="about">
-    <nav class="settings-nav"><button id="settings-back" type="button">← プロフィールへ</button><span id="settings-save-state" class="settings-save-state">確認中…</span></nav>
+<body data-page="about" class="editorial-page">
+    <nav class="settings-nav"><button id="settings-back" type="button">← プロフィールへ</button><span id="settings-save-state" class="settings-save-state" role="status">確認中…</span></nav>
     <main class="settings-shell">
         <p id="settings-gate" class="settings-gate" role="status">編集権限を確認しています…</p>
         <section id="currently-editor" hidden>
@@ -39,9 +43,9 @@
             </form>
         </section>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js?v=20260920-1"></script><script src="article-common.js"></script><script src="navigation-state.js?v=20261109-3"></script><script src="currently-playing.js?v=20261109-1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js?v=20261128-5"></script><script src="article-common.js"></script><script src="navigation-state.js?v=20261109-3"></script><script src="currently-playing.js?v=20261128-5"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>

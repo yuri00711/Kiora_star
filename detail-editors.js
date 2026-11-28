@@ -34,15 +34,24 @@
 
     function installDialogBehavior(dialog) {
         dialog.addEventListener("input", () => { dialog.dataset.dirty = "true"; });
-        dialog.addEventListener("cancel", (event) => {
+        const requestClose = async () => {
+            if (dialog.querySelector('button[type="submit"]:disabled')) return;
+            if (dialog.dataset.dirty === "true") {
+                const message = "保存していない変更を破棄しますか？";
+                const accepted = window.KioraUi
+                    ? await window.KioraUi.confirm(message, { accept: "破棄する", danger: true })
+                    : window.confirm(message);
+                if (!accepted) return;
+            }
+            closeDialog(dialog);
+        };
+        dialog.addEventListener("cancel", event => {
             event.preventDefault();
-            if (dialog.dataset.dirty === "true" && !window.confirm("放弃尚未保存的修改吗？")) return;
-            closeDialog(dialog);
+            void requestClose();
         });
-        dialog.addEventListener("click", (event) => {
+        dialog.addEventListener("click", event => {
             if (event.target !== dialog && !event.target.closest("[data-detail-editor-cancel]")) return;
-            if (dialog.dataset.dirty === "true" && !window.confirm("放弃尚未保存的修改吗？")) return;
-            closeDialog(dialog);
+            void requestClose();
         });
     }
 
@@ -168,6 +177,7 @@
         placeholder.hidden = Boolean(coverUrl);
         if (coverUrl) cover.src = coverUrl;
         window.KioraDetailState.game = game;
+        window.dispatchEvent(new CustomEvent("kiora:game-detail-updated", { detail: { game } }));
     }
 
     function updateCharacterView(character) {
@@ -236,6 +246,7 @@
             event.preventDefault();
             const game = window.KioraDetailState.game;
             const submit = form.querySelector('[type="submit"]');
+            if (submit.disabled || !auth.can("game:edit")) return;
             try {
                 submit.disabled = true;
                 const started = nullable(value(form, "started_at"));
@@ -291,7 +302,7 @@
             const character = window.KioraDetailState?.character;
             if (!character) return;
             fillCharacterForm(form, character, character.game_id);
-            dialog.querySelector("h2").textContent = "编辑角色印象";
+            dialog.querySelector("h2").textContent = "キャラクターの印象を編集";
             message.textContent = "";
             openDialog(dialog);
         });
@@ -299,7 +310,7 @@
             const game = window.KioraDetailState?.game;
             if (!game) return;
             fillCharacterForm(form, null, game.id);
-            dialog.querySelector("h2").textContent = "新增角色印象";
+            dialog.querySelector("h2").textContent = "キャラクターの印象を追加";
             message.textContent = "";
             openDialog(dialog);
         });
@@ -308,6 +319,7 @@
             const id = value(form, "id");
             const gameId = value(form, "game_id");
             const submit = form.querySelector('[type="submit"]');
+            if (submit.disabled) return;
             const payload = {
                 game_id: Number(gameId),
                 name: value(form, "name"),

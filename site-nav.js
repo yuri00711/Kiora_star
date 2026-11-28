@@ -11,8 +11,8 @@
         archive: "アーカイブ",
         games: "ゲーム",
         sale: "セール",
-        writing: "かきもの",
-        study: "おべんきょう"
+        writing: "ノート",
+        study: "まなび"
     };
 
     const pageKeyFromLink = (link) => {
@@ -49,11 +49,13 @@
     function setMenu(open, returnFocus = false) {
         menu?.classList.toggle("active", open);
         menu?.setAttribute("aria-hidden", String(!open));
+        if (menu) menu.inert = !open;
         button?.setAttribute("aria-expanded", String(open));
         if (open) menu?.querySelector("a")?.focus({ preventScroll: true });
         else if (returnFocus) button?.focus({ preventScroll: true });
     }
 
+    setMenu(false);
     button?.addEventListener("click", () => setMenu(button.getAttribute("aria-expanded") !== "true"));
     menu?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
     document.addEventListener("click", (event) => {

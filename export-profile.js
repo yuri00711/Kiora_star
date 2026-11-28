@@ -15,13 +15,80 @@
     function section(container,title,text,axis=false){if(!text)return;const s=document.createElement("section");s.className="export-preview-section";const h=document.createElement("h4");h.textContent=title;const p=document.createElement("p");p.textContent=text;s.append(h,p);if(axis){const bar=document.createElement("div");bar.className="export-preview-axis";s.append(bar)}container.append(s)}
     function renderPreview(){if(!profile.id)return;const c=collect(),o=c.overrides,v=c.visibility,current=settings.currently_playing||{},linked=games.find(g=>String(g.id)===String(current.game_id));const preview=byId("export-preview");preview.replaceChildren();const mast=document.createElement("div");mast.className="export-preview-mast";mast.innerHTML="<b>KIORA.SPACE</b><span>わたしの記録</span><span>プロフィールシート</span>";const body=document.createElement("div");body.className="export-preview-body";const identity=document.createElement("div");identity.className="export-preview-identity";if(v.avatar){const portrait=document.createElement("div");portrait.className="export-preview-portrait";const avatar=fallback(o.avatar_url,profile.avatar_url);if(avatar){const img=document.createElement("img");img.src=avatar;img.alt="";portrait.append(img)}else portrait.textContent="✦";identity.append(portrait)}if(v.name){const h=document.createElement("h3");h.textContent=fallback(o.display_name,profile.nickname)||"プロフィール";identity.append(h)}if(v.subtitle){const p=document.createElement("p");p.textContent=fallback(o.subtitle,profile.tagline);identity.append(p)}if(v.bio){const p=document.createElement("p");p.textContent=[fallback(o.bio,profile.summary),fallback(o.about,profile.about_text)].filter(Boolean).join(" / ");identity.append(p)}const sections=document.createElement("div");sections.className="export-preview-sections";if(v.fandoms)section(sections,"好きな作品",listText(o.fandoms,fandoms,i=>i.description||i.status));if(v.favorites)section(sections,"お気に入り",listText(o.favorites,favorites,i=>[i.work_name,i.favorite_level].filter(Boolean).join(" / ")));if(v.boundaries)section(sections,"NG",listText(o.boundaries,boundaries,i=>i.kind));if(v.otome_profile)section(sections,"乙女ゲームの好み",fallback(o.otome_profile,[...(otome.play_styles||[]),...(otome.favorite_elements||[]),...(otome.not_my_type||[])].join(" / ")),true);if(v.currently_playing)section(sections,"いま遊んでいる",fallback(o.currently_playing,[current.title||linked?.title,current.subtitle,current.status,current.note].filter(Boolean).join(" / ")));if(v.free_space)section(sections,"自由帳",fallback(o.free_space,profile.free_space_content));body.append(identity,sections);const footer=document.createElement("div");footer.className="export-preview-footer";footer.innerHTML=`<span>KIORA.SPACE</span><span>${v.updated?"更新 / プレビュー":""}</span>`;preview.append(mast,body,footer)}
     function schedule(){dirty=true;byId("settings-save-state").textContent="未保存";renderPreview();clearTimeout(timer);timer=setTimeout(()=>{localStorage.setItem(draftKey,JSON.stringify(collect()));byId("settings-save-state").textContent="下書きを保存しました"},2500)}
-    byId("export-form").addEventListener("input",schedule);window.addEventListener("beforeunload",e=>{if(!dirty)return;localStorage.setItem(draftKey,JSON.stringify(collect()));e.preventDefault();e.returnValue=""});byId("settings-back").addEventListener("click",()=>{if(dirty&&!confirm("还有未保存的导出设置，确定返回吗？草稿会保留在此设备。"))return;if(window.KioraNavigation)window.KioraNavigation.back("about.html");else location.replace("about.html")});
-    await window.KioraAuth.initialize(db);if(window.KioraAuth.role!=="owner"){byId("settings-gate").textContent="此页面仅限站点所有者使用，正在返回首页……";setTimeout(()=>location.replace("index.html"),900);return}
-    const results=await Promise.all([db.from("site_profile").select("*").eq("id",1).maybeSingle(),db.from("site_settings").select("*").eq("id",1).maybeSingle(),db.from("profile_fandoms").select("*").order("sort_order"),db.from("profile_favorites").select("*").order("sort_order"),db.from("profile_boundaries").select("*").order("sort_order"),db.from("otome_profile").select("*").eq("id",1).maybeSingle(),db.from("games").select("id,title").order("sort_order")]);const failed=results.find(r=>r.error);if(failed){byId("settings-gate").textContent=failed.error.message;return}profile=results[0].data||{};settings=results[1].data||{};fandoms=results[2].data||[];favorites=results[3].data||[];boundaries=results[4].data||[];otome=results[5].data||{};games=results[6].data||[];apply(settings.export_profile_settings||{});const draft=localStorage.getItem(draftKey);if(draft&&confirm("检测到未保存的 Export Profile 草稿，是否恢复？")){try{apply(JSON.parse(draft));dirty=true}catch(_){localStorage.removeItem(draftKey)}}
+    const form = byId("export-form");
+    const gate = byId("settings-gate");
+    const back = byId("settings-back");
+    const ui = window.KioraUi;
+    const auth = window.KioraAuth;
+    const profileLink = { href: "about.html", label: "プロフィールに戻る" };
+    const saveDraft = () => { if (dirty) localStorage.setItem(draftKey, JSON.stringify(collect())); };
+    form.addEventListener("input", schedule);
+    window.addEventListener("beforeunload", event => {
+        if (!dirty) return;
+        saveDraft();
+        event.preventDefault();
+        event.returnValue = "";
+    });
+    back.addEventListener("click", async () => {
+        if (dirty && !await ui.confirm("下書きはこの端末に残ります。プロフィールに戻りますか？", { accept: "戻る" })) return;
+        saveDraft();
+        dirty = false;
+        clearTimeout(timer);
+        if (window.KioraNavigation) window.KioraNavigation.back("about.html");
+        else location.replace("about.html");
+    });
+    await auth.initialize(db);
+    if (auth.role !== "owner") { ui.denied(gate, auth.role, profileLink); return; }
+    const results = await Promise.all([
+        db.from("site_profile").select("*").eq("id", 1).maybeSingle(),
+        db.from("site_settings").select("*").eq("id", 1).maybeSingle(),
+        db.from("profile_fandoms").select("*").order("sort_order"),
+        db.from("profile_favorites").select("*").order("sort_order"),
+        db.from("profile_boundaries").select("*").order("sort_order"),
+        db.from("otome_profile").select("*").eq("id", 1).maybeSingle(),
+        db.from("games").select("id,title").order("sort_order")
+    ]);
+    if (results.some(result => result.error)) { ui.unavailable(gate, { error: true, back: profileLink }); return; }
+    [profile, settings, fandoms, favorites, boundaries, otome, games] = results.map((result, index) =>
+        result.data || ([0, 1, 5].includes(index) ? {} : []));
+    apply(settings.export_profile_settings || {});
+    const draft = localStorage.getItem(draftKey);
+    if (draft && await ui.confirm("この端末に残っている下書きを復元しますか？", { title: "下書きの復元", accept: "復元する" })) {
+        try { apply(JSON.parse(draft)); dirty = true; } catch (_) { localStorage.removeItem(draftKey); }
+    }
     byId("export-avatar-default").addEventListener("click",()=>{byId("export-avatar").value="";schedule()});
     async function uploadAvatar(){const file=byId("export-avatar-file").files[0];if(!file)return clean(byId("export-avatar").value);if(!file.type.startsWith("image/")||file.size>5*1024*1024)throw new Error("请选择不超过 5MB 的图片。");const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");const path=`profile-export/${crypto.randomUUID()}.${ext}`;const{error}=await db.storage.from("site-media").upload(path,file,{contentType:file.type});if(error)throw error;return db.storage.from("site-media").getPublicUrl(path).data.publicUrl}
-    byId("export-form").addEventListener("submit",async e=>{e.preventDefault();message("保存中…");let avatar;try{avatar=await uploadAvatar()}catch(error){message(error.message,true);return}const payload=collect();payload.overrides.avatar_url=avatar;const{error}=await db.from("site_settings").upsert({id:1,export_profile_settings:payload},{onConflict:"id"});if(error){message(`保存失败：${error.message}。请先运行最新的 Supabase 设置迁移。`,true);return}localStorage.removeItem(draftKey);dirty=false;byId("settings-save-state").textContent="保存しました";message("保存しました");apply(payload)});
-    byId("export-reset").addEventListener("click",async()=>{if(!confirm("書き出し用の上書きを消して、プロフィールの初期値に戻しますか？"))return;const{error}=await db.from("site_settings").upsert({id:1,export_profile_settings:null},{onConflict:"id"});if(error)return message(`恢复失败：${error.message}`,true);localStorage.removeItem(draftKey);dirty=false;settings.export_profile_settings=null;apply({});byId("settings-save-state").textContent="保存しました";message("プロフィールの初期値に戻しました。");});
-    byId("settings-gate").hidden=true;byId("export-editor").hidden=false;byId("settings-save-state").textContent="準備完了";renderPreview();
+    async function save(reset = false) {
+        if (auth.role !== "owner") return;
+        await ui.withFormBusy(form, [back], async () => {
+            clearTimeout(timer);
+            byId("settings-save-state").textContent = "保存中…";
+            message("保存しています…");
+            const payload = reset ? null : collect();
+            try {
+                if (payload) payload.overrides.avatar_url = await uploadAvatar();
+                const { error } = await db.from("site_settings").upsert({ id: 1, export_profile_settings: payload }, { onConflict: "id" });
+                if (error) throw error;
+                localStorage.removeItem(draftKey);
+                dirty = false;
+                settings.export_profile_settings = payload;
+                apply(payload || {});
+                byId("settings-save-state").textContent = "保存しました";
+                message(reset ? "プロフィールの初期値に戻しました。" : "保存しました。");
+            } catch (error) {
+                saveDraft();
+                byId("settings-save-state").textContent = "保存できませんでした";
+                message(`保存できませんでした。もう一度お試しください。${error instanceof Error ? ` ${error.message}` : ""}`, true);
+            }
+        });
+    }
+    form.addEventListener("submit", event => { event.preventDefault(); void save(); });
+    byId("export-reset").addEventListener("click", async () => {
+        if (await ui.confirm("書き出し用の上書きを消して、プロフィールの初期値に戻しますか？", { accept: "初期値に戻す", danger: true })) await save(true);
+    });
+    gate.hidden = true;
+    byId("export-editor").hidden = false;
+    byId("settings-save-state").textContent = dirty ? "下書きを復元しました" : "準備完了";
+    renderPreview();
 })();
 

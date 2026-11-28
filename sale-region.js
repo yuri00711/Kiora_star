@@ -1584,9 +1584,7 @@ async function generateAIForecasts() {
                     <input
                         type="checkbox"
 
-                        data-select-sale="${esc(
-                            row.id
-                        )}"
+                        data-select-sale="${esc(row.id)}" aria-label="${esc(gameTitle(game))}を合計に追加"
 
                         ${
                             checked
@@ -1634,9 +1632,7 @@ async function generateAIForecasts() {
                     class="sale-game-discount"
                 >
 
-                    <span>
-                        DISCOUNT
-                    </span>
+                    <span>割引率</span>
 
                     <strong>
                         ${
@@ -1658,9 +1654,7 @@ async function generateAIForecasts() {
                     class="sale-game-price"
                 >
 
-                    <span>
-                        CURRENT PRICE
-                    </span>
+                    <span>セール価格</span>
 
                     <strong>
                         ${esc(
@@ -1896,11 +1890,7 @@ async function generateAIForecasts() {
 
         $("#sale-live-count")
             .textContent =
-            `${rows.length} ${
-                rows.length === 1
-                    ? "GAME"
-                    : "GAMES"
-            }`;
+            `${rows.length} 件`;
 
 
         $("#sale-live-list")
@@ -1915,12 +1905,7 @@ async function generateAIForecasts() {
                     <div
                         class="sale-empty"
                     >
-                        No confirmed ${REGION} sale
-                        has been recorded yet.
-                        <br>
-                        OWNER 可以点击
-                        “＋ ADD SALE”
-                        添加第一条价格记录。
+                        現在開催中のセールはありません。
                     </div>
                 `;
 
@@ -1936,11 +1921,7 @@ async function generateAIForecasts() {
 
         $("#sale-forecast-count")
             .textContent =
-            `${rows.length} ${
-                rows.length === 1
-                    ? "GAME"
-                    : "GAMES"
-            }`;
+            `${rows.length} 件`;
 
 
         $("#sale-forecast-list")
@@ -1955,10 +1936,7 @@ async function generateAIForecasts() {
                     <div
                         class="sale-empty"
                     >
-                        No ${REGION} forecast yet.
-                        <br>
-                        有足够历史价格后，
-                        这里会显示预测结果。
+                        表示できる予測はまだありません。
                     </div>
                 `;
 
@@ -1994,6 +1972,7 @@ async function generateAIForecasts() {
 
 
     function renderWallet() {
+        $(".sale-wallet").hidden = !state.writable;
 
         const node =
             $(
@@ -2025,7 +2004,7 @@ async function generateAIForecasts() {
         } else {
 
             node.textContent =
-                "PRIVATE";
+                "非公開";
 
         }
 
@@ -2057,9 +2036,10 @@ async function generateAIForecasts() {
 
 
     function renderSelection() {
-
-        const rows =
-            selectedRows();
+        const rows = selectedRows();
+        const panel = $("#sale-selection-panel");
+        panel.hidden = rows.length === 0;
+        panel.toggleAttribute("data-wallet", state.writable);
 
 
         const total =
@@ -2119,7 +2099,7 @@ async function generateAIForecasts() {
 
 
             noteNode.textContent =
-                "OWNER BALANCE ONLY";
+                "";
 
 
             afterNode.classList.remove(
@@ -2146,14 +2126,14 @@ async function generateAIForecasts() {
         if (!rows.length) {
 
             noteNode.textContent =
-                "SELECT GAMES TO CALCULATE";
+                "ゲームを選択してください";
 
         } else if (
             after < 0
         ) {
 
             noteNode.textContent =
-                `SHORT ${
+                `不足 ${
                     CURRENCY_SYMBOL
                 }${Math.abs(
                     after
@@ -2162,7 +2142,7 @@ async function generateAIForecasts() {
         } else {
 
             noteNode.textContent =
-                "AVAILABLE AFTER PURCHASE";
+                "購入後に使える金額";
 
         }
 

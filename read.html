@@ -5,34 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3eef3">
     <title>よみもの · Kiora</title>
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="read.css?v=20261108-1">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261128-3">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
-<body data-page="writing">
+<body data-page="writing" class="editorial-page">
     <header class="reader-nav">
-        <button id="reader-back" type="button">← BACK</button>
-        <a href="index.html">KIORA.SPACE</a>
-        <button id="reader-settings-button" type="button" aria-expanded="false" aria-controls="reader-settings">Aa</button>
+        <button id="reader-back" type="button">← ノート</button>
+        <a href="index.html" class="reader-brand">Kiora</a>
+        <div class="reader-tools"><a id="reader-edit" href="write.html" hidden>編集</a><button id="reader-settings-button" type="button" aria-label="読みやすさの設定" aria-expanded="false" aria-controls="reader-settings">Aa</button></div>
         <div id="reader-settings" class="reader-settings" hidden>
             <fieldset>
-                <legend>字号</legend>
+                <legend>文字サイズ</legend>
                 <button type="button" data-font-size="small">小</button>
                 <button type="button" data-font-size="medium">中</button>
                 <button type="button" data-font-size="large">大</button>
             </fieldset>
             <fieldset>
-                <legend>行距</legend>
-                <button type="button" data-line-height="standard">标准</button>
-                <button type="button" data-line-height="relaxed">宽松</button>
+                <legend>行間</legend>
+                <button type="button" data-line-height="standard">標準</button>
+                <button type="button" data-line-height="relaxed">広め</button>
             </fieldset>
         </div>
     </header>
 
     <main id="reader" class="reader-shell" aria-live="polite">
-        <p id="reader-status" class="reader-status">正在打开文字……</p>
+        <p id="reader-status" class="reader-status">ノートを読み込んでいます…</p>
         <article id="reader-article" class="reader-article" hidden>
             <header class="article-header">
                 <p id="article-meta" class="article-meta"></p>
@@ -50,30 +54,30 @@
                 </a>
             </aside>
             <div id="article-body" class="article-body"></div>
-            <nav id="article-page-pager" class="article-page-pager" aria-label="文章页码" hidden>
-                <button id="previous-page" type="button"><span class="page-label-long">← PREVIOUS PAGE</span><span class="page-label-short">← PREV</span></button>
+            <nav id="article-page-pager" class="article-page-pager" aria-label="ノートのページ" hidden>
+                <button id="previous-page" type="button">← 前の頁</button>
                 <div class="article-page-position">
                     <span id="article-page-label">ページ 01 / 01</span>
                     <span class="article-page-progress" aria-hidden="true"><i id="article-page-progress"></i></span>
                 </div>
-                <button id="next-page" type="button"><span class="page-label-long">NEXT PAGE →</span><span class="page-label-short">NEXT →</span></button>
+                <button id="next-page" type="button">次の頁 →</button>
             </nav>
             <p id="article-updated" class="article-updated"></p>
-            <nav class="article-pager" aria-label="上一篇和下一篇文章">
-                <a id="previous-article" href="#" hidden>← PREVIOUS ARTICLE</a>
-                <button id="back-to-category" type="button">かきものへ戻る</button>
-                <a id="next-article" href="#" hidden>NEXT ARTICLE →</a>
+            <nav class="article-pager" aria-label="前後のノート">
+                <a id="previous-article" href="#" hidden><small>← 前のノート</small><strong></strong></a>
+                <button id="back-to-category" type="button">一覧へ戻る</button>
+                <a id="next-article" href="#" hidden><small>次のノート →</small><strong></strong></a>
             </nav>
         </article>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="article-common.js?v=20260917-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="read.js?v=20261109-1"></script>
+    <script src="read.js?v=20261128-5"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>

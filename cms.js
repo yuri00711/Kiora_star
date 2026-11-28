@@ -30,7 +30,9 @@
         favorite: "profile_favorites",
         boundary: "profile_boundaries"
     };
-    const requestedWritingFilter = new URLSearchParams(window.location.search).get("category");
+    const writingParams = new URLSearchParams(window.location.search);
+    const requestedWritingFilter = writingParams.get("category");
+    const writingSearch = document.getElementById("writing-search");
     const state = {
         profile: {},
         fandoms: [],
@@ -254,18 +256,19 @@
             const script = document.createElement("script");
             script.src = source;
             script.onload = resolve;
-            script.onerror = () => reject(new Error("导出组件加载失败。"));
+            script.onerror = () => {
+                script.remove();
+                reject(new Error("書き出し用のライブラリを読み込めませんでした。"));
+            };
             document.head.append(script);
         });
     }
 
     function exportText(value) {
-        return String(value || "")
-            .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-            .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-            .replace(/[#>*_~`-]/g, " ")
-            .replace(/\s+/g, " ")
-            .trim();
+        const content = document.createElement("div");
+        content.innerHTML = markdownToHtml(value || "");
+        content.querySelectorAll("br").forEach((line) => line.replaceWith("\n"));
+        return Array.from(content.children, (block) => block.textContent.trim()).filter(Boolean).join("\n\n");
     }
 
     function exportRows(value) {
@@ -309,20 +312,19 @@
         const avatarUrl = visibility.avatar ? safeUrl(exportAvatar) : "";
         if (visibility.avatar && avatarUrl) {
             const image = create("img", "profile-sheet-avatar");
-            image.src = avatarUrl;
             image.crossOrigin = "anonymous";
             image.alt = "";
+            image.addEventListener("error", () => {
+                portraitFrame.replaceChildren(create("div", "profile-sheet-avatar profile-sheet-avatar-placeholder", "✦"));
+            }, { once: true });
+            image.src = avatarUrl;
             portraitFrame.append(image);
         } else if (visibility.avatar) {
             portraitFrame.append(create("div", "profile-sheet-avatar profile-sheet-avatar-placeholder", "✦"));
-        } else {
-            portraitFrame.classList.add("profile-sheet-portrait-hidden");
         }
-        portraitFrame.append(create("figcaption", "", "ポートレート / わたしの記録"));
-        portraitColumn.append(portraitFrame);
+        if (visibility.avatar) portraitColumn.append(portraitFrame);
 
         const identity = create("div", "profile-sheet-identity");
-        identity.append(create("p", "profile-sheet-overline", "プロフィール — 01"));
         if (visibility.name) identity.append(create("h1", "", displayName || "プロフィール"));
         if (visibility.subtitle && subtitleText) identity.append(create("p", "profile-sheet-tagline", subtitleText));
         if (visibility.bio && bioText) identity.append(create("p", "profile-sheet-summary", exportText(bioText)));
@@ -331,12 +333,10 @@
 
         const editorial = create("main", "profile-sheet-editorial");
         const editorialLead = create("section", "profile-sheet-lead");
-        editorialLead.append(create("p", "profile-sheet-kicker", "好きなものを集めた小さな索引"));
-        editorialLead.append(create("h2", "", "静かな記録、好きなものの輪郭。"));
         if (visibility.bio && aboutText) {
             editorialLead.append(create("p", "profile-sheet-prose", exportText(aboutText)));
+            editorial.append(editorialLead);
         }
-        editorial.append(editorialLead);
 
         const columns = create("div", "profile-sheet-columns");
         const collection = (title, items, describe) => {
@@ -421,8 +421,7 @@
         sheet.append(spread);
 
         const footer = create("footer", "profile-sheet-footer");
-        footer.append(create("span", "", "ことば、ゲーム、小さな星座"));
-        footer.append(create("span", "", "KIORA.SPACE / 大切なものを、ていねいに"));
+        footer.append(create("span", "", "Kiora"));
         footer.append(create("span", "", visibility.updated ? (byId("profile-updated")?.textContent || "") : ""));
         sheet.append(footer);
         return sheet;
@@ -436,20 +435,54 @@
         const sheet = buildProfileExportSheet();
         sheet.classList.add("is-rendering");
         await Promise.all(Array.from(sheet.querySelectorAll("img")).map((image) => image.decode?.().catch(() => {})));
+        await document.fonts?.ready;
         const sheetRect = sheet.getBoundingClientRect();
-        const sectionOffsets = Array.from(sheet.querySelectorAll(".profile-sheet-section"))
-            .map((section) => section.getBoundingClientRect().top - sheetRect.top)
-            .filter((offset) => offset > 0);
-        const canvas = await window.html2canvas(sheet, {
-            backgroundColor: "#f5eff4",
-            scale: 2,
-            useCORS: true,
-            logging: false
-        });
-        const renderScale = canvas.height / sheetRect.height;
-        canvas.profileSectionBreaks = sectionOffsets.map((offset) => Math.round(offset * renderScale));
-        sheet.classList.remove("is-rendering");
-        return canvas;
+        const occupied = [];
+        const range = document.createRange();
+        const textNodes = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+        const addRect = (rect) => {
+            if (rect.height && rect.width) occupied.push([rect.top - sheetRect.top, rect.bottom - sheetRect.top]);
+        };
+        while (textNodes.nextNode()) {
+            if (!textNodes.currentNode.textContent.trim()) continue;
+            range.selectNodeContents(textNodes.currentNode);
+            Array.from(range.getClientRects()).forEach(addRect);
+        }
+        sheet.querySelectorAll(".profile-sheet-portrait-frame, .profile-sheet-axis").forEach((item) => addRect(item.getBoundingClientRect()));
+        try {
+            const canvas = await window.html2canvas(sheet, {
+                backgroundColor: "#fbfafc",
+                scale: Math.min(2, 15000 / sheetRect.height),
+                useCORS: true,
+                logging: false
+            });
+            const scale = canvas.height / sheetRect.height;
+            canvas.profileOccupied = occupied.map(([top, bottom]) => [Math.floor(top * scale), Math.ceil(bottom * scale)]).sort(([a], [b]) => b - a);
+            return canvas;
+        } finally {
+            sheet.classList.remove("is-rendering");
+        }
+    }
+
+    let profilePreviewObserver;
+    function showProfileExportPreview() {
+        const host = byId("profile-export-preview");
+        const sheet = buildProfileExportSheet();
+        const preview = sheet.cloneNode(true);
+        preview.removeAttribute("id");
+        preview.removeAttribute("aria-hidden");
+        preview.classList.add("is-preview");
+        preview.querySelectorAll("img").forEach((image) => image.addEventListener("error", () => {
+            image.replaceWith(create("div", "profile-sheet-avatar profile-sheet-avatar-placeholder", "✦"));
+        }, { once: true }));
+        host.replaceChildren(preview);
+        const scale = () => {
+            if (host.clientWidth) preview.style.zoom = String(Math.min(1, host.clientWidth / sheet.offsetWidth));
+        };
+        profilePreviewObserver?.disconnect();
+        profilePreviewObserver = new ResizeObserver(scale);
+        profilePreviewObserver.observe(host);
+        scale();
     }
 
     function downloadBlob(blob, filename) {
@@ -462,12 +495,16 @@
     }
 
     async function exportProfile(format) {
-        if (!isAdmin()) return;
-        showMessage("profile-export-message", "正在生成资料卡……");
+        if (!isOwner()) return;
+        const buttons = Array.from(document.querySelectorAll("[data-profile-export]"));
+        if (buttons.some((button) => button.disabled)) return;
+        buttons.forEach((button) => { button.disabled = true; });
+        showMessage("profile-export-message", "画像を作成しています…");
         try {
             const canvas = await renderProfileCanvas();
             if (format === "png") {
                 const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+                if (!blob) throw new Error("画像を生成できませんでした。");
                 downloadBlob(blob, `kiora-profile-${formatCompactDate(new Date())}.png`);
             } else {
                 await loadExternalScript(
@@ -476,33 +513,38 @@
                 );
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-                const pageWidth = 297;
-                const pageHeight = 210;
+                const margin = 9;
+                const pageWidth = 297 - margin * 2;
+                const pageHeight = 210 - margin * 2;
                 const pageHeightPixels = Math.floor(canvas.width * pageHeight / pageWidth);
                 let offset = 0;
                 let page = 0;
                 while (offset < canvas.height) {
                     if (page > 0) pdf.addPage();
                     let sliceHeight = Math.min(pageHeightPixels, canvas.height - offset);
-                    const naturalEnd = offset + sliceHeight;
-                    const cleanBreak = (canvas.profileSectionBreaks || [])
-                        .filter((point) => point > offset + pageHeightPixels * 0.38 && point < naturalEnd - 20)
-                        .pop();
-                    if (cleanBreak) sliceHeight = cleanBreak - offset;
+                    if (offset + sliceHeight < canvas.height) {
+                        let end = offset + sliceHeight;
+                        for (const [top, bottom] of canvas.profileOccupied) {
+                            if (top - 2 <= end && bottom + 2 >= end) end = top - 3;
+                        }
+                        if (end > offset + pageHeightPixels * 0.48) sliceHeight = end - offset;
+                    }
                     const slice = document.createElement("canvas");
                     slice.width = canvas.width;
                     slice.height = sliceHeight;
                     slice.getContext("2d").drawImage(canvas, 0, offset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
-                    pdf.addImage(slice.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, pageWidth, sliceHeight * pageWidth / canvas.width);
+                    pdf.addImage(slice.toDataURL("image/jpeg", 0.94), "JPEG", margin, margin, pageWidth, sliceHeight * pageWidth / canvas.width);
                     offset += sliceHeight;
                     page += 1;
                 }
                 pdf.save(`kiora-profile-${formatCompactDate(new Date())}.pdf`);
             }
-            showMessage("profile-export-message", "导出完成。");
+            showMessage("profile-export-message", "ファイルを保存しました。");
         } catch (error) {
             byId("profile-export-sheet")?.classList.remove("is-rendering");
-            showMessage("profile-export-message", `导出失败：${error.message}`, true);
+            showMessage("profile-export-message", `書き出せませんでした：${error.message}`, true);
+        } finally {
+            buttons.forEach((button) => { button.disabled = false; });
         }
     }
 
@@ -562,18 +604,22 @@
         const avatar = byId("home-profile-avatar");
         const placeholder = byId("home-profile-avatar-placeholder");
         const avatarUrl = safeUrl(state.profile.avatar_url);
-        if (avatar) {
-            avatar.hidden = !avatarUrl;
+        if (avatar && placeholder) {
+            const showAvatar = (visible) => {
+                avatar.hidden = !visible;
+                placeholder.hidden = visible;
+            };
+            showAvatar(false);
+            avatar.onload = () => showAvatar(true);
+            avatar.onerror = () => showAvatar(false);
+            avatar.alt = state.profile.nickname ? `${state.profile.nickname}のプロフィール画像` : "プロフィール画像";
             if (avatarUrl) {
                 avatar.src = avatarUrl;
-                avatar.alt = state.profile.nickname ? `${state.profile.nickname} avatar` : "Profile avatar";
-                avatar.addEventListener("error", () => {
-                    avatar.hidden = true;
-                    if (placeholder) placeholder.hidden = false;
-                }, { once: true });
+                if (avatar.complete && avatar.naturalWidth) showAvatar(true);
+            } else {
+                avatar.removeAttribute("src");
             }
         }
-        if (placeholder) placeholder.hidden = Boolean(avatarUrl);
         byId("home-profile-name").textContent = state.profile.nickname || "Kiora";
         byId("home-profile-tagline").textContent = state.profile.tagline || "";
         byId("home-profile-summary").innerHTML = state.profile.summary ? markdownToHtml(state.profile.summary) : "";
@@ -872,8 +918,7 @@
         bridge.openModal(byId("profile-modal"));
     }
 
-    byId("profile-form")?.addEventListener("submit", async (event) => {
-        event.preventDefault();
+    window.KioraUi.onSubmit(byId("profile-form"), async () => {
         if (!isAdmin()) return;
         showMessage("profile-form-message", "Saving…");
         let avatarUrl;
@@ -1003,8 +1048,7 @@
         bridge.openModal(byId("profile-item-modal"));
     }
 
-    byId("profile-item-form")?.addEventListener("submit", async (event) => {
-        event.preventDefault();
+    window.KioraUi.onSubmit(byId("profile-item-form"), async () => {
         if (!isAdmin()) return;
         const kind = value("profile-item-kind");
         const id = value("profile-item-id");
@@ -1066,7 +1110,7 @@
         if (!isOwner()) return;
         const kind = value("profile-item-kind");
         const id = value("profile-item-id");
-        if (!id || !window.confirm("确定删除这条资料吗？")) return;
+        if (!id || !await window.KioraUi.confirm("このプロフィール項目を削除しますか？", { accept: "削除する", danger: true })) return;
         const { error } = await db.from(itemTables[kind]).delete().eq("id", id);
         if (error) {
             showMessage("profile-item-message", `删除失败：${error.message}`, true);
@@ -1118,8 +1162,7 @@
     }
 
     byId("add-otome-axis")?.addEventListener("click", () => addAxisEditor());
-    byId("otome-form")?.addEventListener("submit", async (event) => {
-        event.preventDefault();
+    window.KioraUi.onSubmit(byId("otome-form"), async () => {
         if (!isAdmin()) return;
         const axes = [...document.querySelectorAll(".otome-axis-edit-row")].map((row) => ({
             left: row.querySelector("[data-axis-left]").value.trim(),
@@ -1222,41 +1265,103 @@
         return items.find((item) => item.is_pinned) || items[0] || null;
     }
 
+    function writingCoverLink(writing, featured = false) {
+        const cover = safeUrl(writing.cover_url);
+        if (!cover && !featured) return null;
+        const link = create("a", "writing-directory-cover");
+        link.href = readingHref(writing);
+        link.setAttribute("aria-label", `${writing.title || "ノート"}を読む`);
+        const image = create("img");
+        image.alt = "";
+        image.src = cover || "assets/art/kiora-note-lake.jpg";
+        image.loading = featured ? "eager" : "lazy";
+        image.addEventListener("error", () => {
+            if (featured && cover) image.src = "assets/art/kiora-note-lake.jpg";
+            else link.classList.add("is-missing");
+        }, { once: true });
+        link.append(image);
+        return link;
+    }
+
+    function updateWritingDirectory() {
+        const url = new URL(window.location.href);
+        if (state.writingFilter === "all") url.searchParams.delete("category");
+        else url.searchParams.set("category", state.writingFilter);
+        const query = writingSearch?.value.trim();
+        if (query) url.searchParams.set("q", query);
+        else url.searchParams.delete("q");
+        history.replaceState(history.state, "", url);
+        renderWritingMagazine();
+    }
+
+    if (writingSearch) {
+        writingSearch.value = writingParams.get("q") || "";
+        writingSearch.addEventListener("input", updateWritingDirectory);
+        const tabs = Array.from(document.querySelectorAll("[data-writing-filter]"));
+        tabs[0]?.parentElement.addEventListener("keydown", (event) => {
+            const index = tabs.indexOf(document.activeElement);
+            if (index < 0) return;
+            const destination = {
+                ArrowRight: (index + 1) % tabs.length,
+                ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                Home: 0,
+                End: tabs.length - 1
+            }[event.key];
+            if (destination === undefined) return;
+            event.preventDefault();
+            tabs[destination].click();
+            tabs[destination].focus();
+        });
+    }
+
     function renderHomeWriting() {
         const featuredHost = byId("home-writing-featured");
         const recentHost = byId("home-writing-recent");
         if (!featuredHost || !recentHost) return;
+        const cover = byId("home-writing-cover");
+        const image = cover?.querySelector("img");
         featuredHost.replaceChildren();
         recentHost.replaceChildren();
         const items = state.writings.filter((item) => isAdmin() || item.is_public);
         const featured = featuredWriting(items);
+        if (cover && image) {
+            const fallback = "assets/art/kiora-note-lake.jpg";
+            const coverUrl = safeUrl(featured?.cover_url);
+            cover.href = featured ? readingHref(featured) : "writing.html";
+            cover.setAttribute("aria-label", featured?.title || "ノート一覧");
+            cover.onclick = () => window.KioraNavigation?.capture({ label: "ノート" });
+            image.onerror = () => {
+                image.onerror = null;
+                image.src = fallback;
+            };
+            image.src = coverUrl || fallback;
+        }
         if (!featured) {
-            const empty = create("p", "home-journal-empty", "次のページを準備しています。");
-            featuredHost.append(empty);
+            featuredHost.append(create("p", "home-journal-empty", "表示できるノートはまだありません。"));
             return;
         }
 
-        featuredHost.append(create("p", "home-writing-featured-label", `おすすめ / ${categoryLabels[featured.category] || "かきもの"}`));
-        const featuredGame = relatedGameLink(featured, "home-writing-related-game");
-        if (featuredGame) featuredHost.append(featuredGame);
-        featuredHost.append(create("h3", "", featured.title || "タイトル未設定"));
-        if (featured.subtitle) featuredHost.append(create("p", "home-writing-featured-subtitle", featured.subtitle));
-        if (featured.excerpt) featuredHost.append(create("p", "home-writing-featured-excerpt", featured.excerpt));
-        const footer = create("div", "home-writing-featured-meta");
-        footer.append(create("time", "", writingDate(featured)), writingAction("読む →", "read", featured.id));
-        featuredHost.append(footer);
+        featuredHost.append(homeWritingRow(featured));
+        const recent = items.filter((item) => String(item.id) !== String(featured.id)).slice(0, 4);
+        recentHost.append(...recent.map(homeWritingRow));
+    }
 
-        items.filter((item) => String(item.id) !== String(featured.id)).slice(0, 4).forEach((writing) => {
-            const row = create("article", "home-writing-recent-item");
-            row.append(create("time", "home-writing-recent-date", writingDate(writing)));
-            const copy = create("div", "home-writing-recent-copy");
-            copy.append(create("p", "home-writing-recent-category", categoryLabels[writing.category] || "かきもの"));
-            const relatedGame = relatedGameLink(writing, "home-writing-recent-game");
-            if (relatedGame) copy.append(relatedGame);
-            copy.append(create("h3", "", writing.title || "タイトル未設定"));
-            row.append(copy, writingAction("読む →", "read", writing.id));
-            recentHost.append(row);
-        });
+    function homeWritingRow(writing) {
+        const row = create("article", "home-note-row");
+        const link = create("a", "home-note-link");
+        link.href = readingHref(writing);
+        link.addEventListener("click", () => window.KioraNavigation?.capture({ label: "ノート" }));
+        const date = create("time", "home-note-date", writingDate(writing));
+        const dateValue = writing.published_at || writing.created_at || writing.updated_at;
+        if (dateValue) date.dateTime = dateValue;
+        const title = create("h3", "home-note-title", writing.title || "タイトル未設定");
+        const arrow = create("span", "home-note-arrow", "→");
+        arrow.setAttribute("aria-hidden", "true");
+        link.append(date, title, arrow);
+        row.append(link);
+        const game = relatedGameLink(writing, "home-note-game");
+        if (game) row.append(game);
+        return row;
     }
 
     function renderWritingMagazine() {
@@ -1269,9 +1374,15 @@
             button.tabIndex = selected ? 0 : -1;
         });
         const all = state.writings.filter((item) => isAdmin() || item.is_public);
-        const items = state.writingFilter === "all" ? all : all.filter((item) => item.category === state.writingFilter);
-        const featured = featuredWriting(items);
+        const needle = writingSearch?.value.trim().normalize("NFKC").toLowerCase() || "";
+        const items = all.filter((item) => {
+            if (state.writingFilter !== "all" && item.category !== state.writingFilter) return false;
+            return !needle || [item.title, item.subtitle, item.excerpt, ...(item.tags || [])]
+                .join(" ").normalize("NFKC").toLowerCase().includes(needle);
+        });
+        const featured = needle ? null : featuredWriting(items);
         featuredHost.replaceChildren();
+        featuredHost.hidden = !featured && Boolean(items.length);
         list.replaceChildren();
         byId("writing-page-count").textContent = `${items.length} 篇`;
 
@@ -1284,33 +1395,62 @@
             admin.append(write);
         }
 
-        if (!featured) {
-            featuredHost.append(create("p", "writing-magazine-empty", "この場所には、まだ文章がありません。"));
+        if (!items.length) {
+            featuredHost.append(create("p", "writing-magazine-empty", needle ? "検索条件に合うノートはありません。" : "この分類には、まだノートがありません。"));
+            if (needle) {
+                const clear = create("button", "cms-mini-button", "検索を解除");
+                clear.type = "button";
+                clear.addEventListener("click", () => {
+                    writingSearch.value = "";
+                    updateWritingDirectory();
+                    writingSearch.focus();
+                });
+                featuredHost.append(clear);
+            }
             return;
         }
-        featuredHost.append(create("p", "writing-featured-label", `おすすめ / ${categoryLabels[featured.category] || "かきもの"}`));
-        const featuredGame = relatedGameLink(featured);
-        if (featuredGame) featuredHost.append(featuredGame);
-        featuredHost.append(create("h2", "", featured.title || "タイトル未設定"));
-        if (featured.subtitle) featuredHost.append(create("p", "writing-featured-subtitle", featured.subtitle));
-        if (featured.excerpt) featuredHost.append(create("p", "writing-featured-excerpt", featured.excerpt));
-        const featuredFooter = create("div", "writing-featured-footer");
-        featuredFooter.append(create("time", "", writingDate(featured)), writingAction("読む →", "read", featured.id));
-        if (isAdmin()) {
-            const actions = create("div", "writing-flow-admin");
-            actions.append(writingAction("編集", "edit", featured.id), writingAction(featured.is_pinned ? "固定を外す" : "固定する", "pin", featured.id));
-            if (isOwner()) actions.append(writingAction("削除", "delete", featured.id));
-            featuredFooter.append(actions);
+        if (featured) {
+            const featuredCopy = create("div", "writing-featured-copy");
+            featuredHost.append(writingCoverLink(featured, true), featuredCopy);
+            featuredCopy.append(create("p", "writing-featured-label", `${featured.is_pinned ? "固定したノート / " : ""}${categoryLabels[featured.category] || "ノート"}`));
+            const featuredGame = relatedGameLink(featured);
+            if (featuredGame) featuredCopy.append(featuredGame);
+            const heading = create("h2");
+            const title = create("a", "writing-directory-title", featured.title || "タイトル未設定");
+            title.href = readingHref(featured);
+            heading.append(title);
+            featuredCopy.append(heading);
+            if (!featured.is_public) featuredCopy.append(create("span", "writing-draft", "非公開"));
+            if (featured.subtitle) featuredCopy.append(create("p", "writing-featured-subtitle", featured.subtitle));
+            if (featured.excerpt) featuredCopy.append(create("p", "writing-featured-excerpt", featured.excerpt));
+            const featuredFooter = create("div", "writing-featured-footer");
+            featuredFooter.append(create("time", "", writingDate(featured)), writingAction("読む →", "read", featured.id));
+            if (isAdmin()) {
+                const actions = create("div", "writing-flow-admin");
+                actions.append(writingAction("編集", "edit", featured.id), writingAction(featured.is_pinned ? "固定を外す" : "固定する", "pin", featured.id));
+                if (isOwner()) actions.append(writingAction("削除", "delete", featured.id));
+                featuredFooter.append(actions);
+            }
+            featuredCopy.append(featuredFooter);
         }
-        featuredHost.append(featuredFooter);
 
-        items.filter((item) => String(item.id) !== String(featured.id)).forEach((writing, index) => {
+        items.filter((item) => String(item.id) !== String(featured?.id)).forEach((writing) => {
             const row = create("article", "writing-flow-item");
-            row.append(create("p", "writing-flow-index", `${String(index + 1).padStart(2, "0")} / ${categoryLabels[writing.category] || "かきもの"}`));
+            const coverLink = writingCoverLink(writing);
+            if (coverLink) {
+                row.classList.add("has-cover");
+                row.append(coverLink);
+            }
             const copy = create("div", "writing-flow-copy");
+            copy.append(create("p", "writing-flow-index", categoryLabels[writing.category] || "ノート"));
             const relatedGame = relatedGameLink(writing);
             if (relatedGame) copy.append(relatedGame);
-            copy.append(create("h3", "", writing.title || "タイトル未設定"));
+            const heading = create("h3");
+            const title = create("a", "writing-directory-title", writing.title || "タイトル未設定");
+            title.href = readingHref(writing);
+            heading.append(title);
+            copy.append(heading);
+            if (!writing.is_public) copy.append(create("span", "writing-draft", "非公開"));
             if (writing.subtitle) copy.append(create("p", "writing-flow-subtitle", writing.subtitle));
             if (writing.excerpt) copy.append(create("p", "writing-flow-excerpt", writing.excerpt));
             if (writing.tags?.length) {
@@ -1446,9 +1586,9 @@
 
     async function deleteWriting(writing) {
         if (!isOwner() || !writing?.id) return;
-        if (!window.confirm(`确定删除《${writing.title || "タイトル未設定"}》吗？`)) return;
+        if (!await window.KioraUi.confirm(`「${writing.title || "タイトル未設定"}」を削除しますか？`, { accept: "削除する", danger: true })) return;
         const { error } = await db.from("writings").delete().eq("id", writing.id);
-        if (error) window.alert(`删除失败：${error.message}`);
+        if (error) window.KioraUi.notify("ノートを削除できませんでした。もう一度お試しください。");
         else await refreshAtSameScroll(loadWritings);
     }
 
@@ -1461,12 +1601,16 @@
         else window.location.assign(`write.html?${query}`);
     }
 
-    function openReading(writing) {
+    function readingHref(writing) {
         const target = new URL("read.html", window.location.href);
         target.searchParams.set("id", String(writing.id));
         target.searchParams.set("from", writing.category || "");
         if (writing.game_id) target.searchParams.set("gameId", String(writing.game_id));
-        const href = `${target.pathname.split("/").pop()}${target.search}`;
+        return `${target.pathname.split("/").pop()}${target.search}`;
+    }
+
+    function openReading(writing) {
+        const href = readingHref(writing);
         if (window.KioraNavigation) window.KioraNavigation.navigate(href, { label: "Writing" });
         else window.location.assign(href);
     }
@@ -1475,11 +1619,7 @@
         const filter = event.target.closest("[data-writing-filter]");
         if (filter) {
             state.writingFilter = filter.dataset.writingFilter || "all";
-            const url = new URL(window.location.href);
-            if (state.writingFilter === "all") url.searchParams.delete("category");
-            else url.searchParams.set("category", state.writingFilter);
-            history.replaceState(history.state, "", url);
-            renderWritingMagazine();
+            updateWritingDirectory();
             return;
         }
         if (event.target.closest("[data-edit-currently-playing]")) {
@@ -1490,16 +1630,18 @@
         }
 
         if (event.target.closest("[data-edit-export-profile]")) {
-            if (!isAdmin()) return;
+            if (!isOwner()) return;
             if (window.KioraNavigation) window.KioraNavigation.navigate("export-profile.html", { label: "About" });
             else window.location.assign("export-profile.html");
             return;
         }
 
         if (event.target.closest("[data-export-profile-open]")) {
-            if (!isAdmin()) return;
+            if (!isOwner()) return;
             showMessage("profile-export-message", "");
-            return bridge.openModal(byId("profile-export-modal"));
+            bridge.openModal(byId("profile-export-modal"));
+            showProfileExportPreview();
+            return;
         }
 
         const exportAction = event.target.closest("[data-profile-export]");
@@ -1543,7 +1685,7 @@
                 { id: writing.id, is_pinned: !writing.is_pinned },
                 () => db.from("writings").update({ is_pinned: !writing.is_pinned }).eq("id", writing.id)
             );
-            if (error) window.alert(`更新失败：${error.message}`);
+            if (error) window.KioraUi.notify("固定表示を変更できませんでした。");
             else await refreshAtSameScroll(loadWritings);
         }
     });

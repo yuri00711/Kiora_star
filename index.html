@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -7,292 +7,133 @@
     <meta name="description" content="Kiora's little universe — a private archive of games, writing and small constellations.">
     <meta property="og:title" content="Kiora">
     <meta property="og:description" content="Kiora's little universe — a private archive of games, writing and small constellations.">
-    <link rel="stylesheet" href="theme.css?v=20261125-1">
+    <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="style.css?v=20260915-5">
     <link rel="stylesheet" href="cms.css?v=20261108-1">
     <link rel="stylesheet" href="standalone.css?v=20260915-1">
-    <link rel="stylesheet" href="home-journal.css?v=20261108-1">
     <link rel="stylesheet" href="site-nav.css?v=20260915-1">
-    <link rel="stylesheet" href="home-hero-desktop.css?v=20260917-5">
-    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20260922-1">
-    <link rel="stylesheet" href="kiora-pop.css?v=20261125-1">
+    <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
+    <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
+    <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
+    <link rel="stylesheet" href="home-hero-desktop.css?v=20261128-1">
+    <link rel="stylesheet" href="home-journal.css?v=20261128-1">
+    <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
+    <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 <body data-page="home" class="home-cover">
-    <div class="starlight-waterfall" aria-hidden="true"><span style="--x: 6%; --delay: -2.1s; --duration: 11s; --length: 61px;"></span><span style="--x: 13%; --delay: -3.2s; --duration: 12s; --length: 74px;"></span><span style="--x: 21%; --delay: -4.3s; --duration: 13s; --length: 87px;"></span><span style="--x: 29%; --delay: -5.4s; --duration: 14s; --length: 100px;"></span><span style="--x: 37%; --delay: -6.5s; --duration: 15s; --length: 113px;"></span><span style="--x: 45%; --delay: -7.6s; --duration: 10s; --length: 126px;"></span><span style="--x: 53%; --delay: -8.7s; --duration: 11s; --length: 49px;"></span><span style="--x: 61%; --delay: -9.8s; --duration: 12s; --length: 62px;"></span><span style="--x: 69%; --delay: -10.0s; --duration: 13s; --length: 75px;"></span><span style="--x: 77%; --delay: -11.1s; --duration: 14s; --length: 88px;"></span><span style="--x: 85%; --delay: -12.2s; --duration: 15s; --length: 101px;"></span><span style="--x: 93%; --delay: -1.3s; --duration: 10s; --length: 114px;"></span><span style="--x: 3%; --delay: -2.4s; --duration: 11s; --length: 127px;"></span><span style="--x: 17%; --delay: -3.5s; --duration: 12s; --length: 50px;"></span><span style="--x: 25%; --delay: -4.6s; --duration: 13s; --length: 63px;"></span><span style="--x: 41%; --delay: -5.7s; --duration: 14s; --length: 76px;"></span><span style="--x: 57%; --delay: -6.8s; --duration: 15s; --length: 89px;"></span><span style="--x: 73%; --delay: -7.0s; --duration: 10s; --length: 102px;"></span><span style="--x: 89%; --delay: -8.1s; --duration: 11s; --length: 115px;"></span><span style="--x: 97%; --delay: -9.2s; --duration: 12s; --length: 128px;"></span></div>
     <header id="site-top-nav" class="site-top-nav">
         <div class="site-top-nav-inner">
-            <a class="site-top-logo" href="/" aria-label="Kiora home"><span>Kiora</span><span class="site-home-logo-star" aria-hidden="true">✦</span></a>
-            <nav class="site-desktop-nav" aria-label="Primary navigation">
-                <a href="/" data-page-link="home">ホーム</a>
-                <a href="about.html" data-page-link="about">わたし</a>
-                <a href="archive.html" data-page-link="archive">アーカイブ</a>
-                <a href="games.html" data-page-link="games">ゲーム</a>
-                <a href="writing.html" data-page-link="writing">かきもの</a>
-            </nav>
-            <div class="site-home-tail" aria-hidden="true">
-                <span class="site-home-tail-line">✦</span>
-                <span>やさしく<br>静かな世界</span>
+            <div class="site-brand">
+                <button class="site-login-star" type="button" data-login-entry aria-label="管理者ログイン" aria-haspopup="dialog" aria-controls="login-modal">✦</button>
+                <a class="site-top-logo" href="/" aria-label="Kiora ホーム">Kiora</a>
             </div>
-            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="打开页面导航" aria-controls="site-mobile-menu" aria-expanded="false">
-                <span>メニュー</span><i aria-hidden="true"></i>
-            </button>
+            <nav class="site-desktop-nav" aria-label="サイト内ナビゲーション">
+                <a href="games.html" data-page-link="games">ゲーム</a>
+                <a href="writing.html" data-page-link="writing">ノート</a>
+                <a href="study.html" data-page-link="study">まなび</a>
+            </nav>
+            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="ナビゲーションを切り替える" aria-controls="site-mobile-menu" aria-expanded="false"><span>メニュー</span><i aria-hidden="true"></i></button>
         </div>
-        <nav id="site-mobile-menu" class="site-mobile-menu" aria-label="Mobile navigation" aria-hidden="true">
-            <a href="/" data-page-link="home"><span>01</span>ホーム</a>
-            <a href="about.html" data-page-link="about"><span>02</span>わたし</a>
-            <a href="archive.html" data-page-link="archive"><span>03</span>アーカイブ</a>
-            <a href="games.html" data-page-link="games"><span>04</span>ゲーム</a>
-            <a href="writing.html" data-page-link="writing"><span>05</span>かきもの</a>
+        <nav id="site-mobile-menu" class="site-mobile-menu" aria-label="モバイルナビゲーション" aria-hidden="true">
+            <a href="games.html" data-page-link="games">ゲーム</a>
+            <a href="writing.html" data-page-link="writing">ノート</a>
+            <a href="study.html" data-page-link="study">まなび</a>
+            <a href="about.html" data-page-link="about">わたしのこと</a>
+            <a href="archive.html" data-page-link="archive">アーカイブ</a>
         </nav>
     </header>
-    <section class="hero" id="home">
 
-        <!-- 背景装饰 -->
-        <div class="hero-bg">
-
-            <span class="orbit orbit-1"></span>
-            <span class="orbit orbit-2"></span>
-
-            <span class="dust dust-1">✦</span>
-            <span class="dust dust-2">✧</span>
-            <span class="dust dust-3">✦</span>
-            <span class="dust dust-4">✧</span>
-
-            <div class="hero-twinkle-layer" aria-hidden="true">
-                <i style="--x:11%;--y:31%;--size:2px;--twinkle-delay:-1.4s;--twinkle-speed:4.8s"></i>
-                <i class="is-static" style="--x:24%;--y:68%;--size:1px"></i>
-                <i style="--x:35%;--y:18%;--size:3px;--twinkle-delay:-3.8s;--twinkle-speed:6.2s"></i>
-                <i style="--x:47%;--y:78%;--size:1px;--twinkle-delay:-.7s;--twinkle-speed:3.9s"></i>
-                <i class="is-static" style="--x:61%;--y:27%;--size:2px"></i>
-                <i style="--x:72%;--y:73%;--size:2px;--twinkle-delay:-2.6s;--twinkle-speed:5.7s"></i>
-                <i style="--x:83%;--y:38%;--size:3px;--twinkle-delay:-4.2s;--twinkle-speed:6.6s"></i>
-                <i class="is-static" style="--x:92%;--y:61%;--size:1px"></i>
-                <i style="--x:7%;--y:57%;--size:1px;--twinkle-delay:-2.2s;--twinkle-speed:5.1s"></i>
-                <i class="is-static" style="--x:15%;--y:64%;--size:2px"></i>
-                <i class="is-major" style="--x:18%;--y:23%;--size:4px;--twinkle-delay:-4.8s;--twinkle-speed:7.8s"></i>
-                <i style="--x:28%;--y:27%;--size:1px;--twinkle-delay:-1.8s;--twinkle-speed:4.3s"></i>
-                <i class="is-static" style="--x:31%;--y:74%;--size:1px"></i>
-                <i style="--x:68%;--y:18%;--size:1px;--twinkle-delay:-3.1s;--twinkle-speed:5.4s"></i>
-                <i class="is-major" style="--x:78%;--y:62%;--size:5px;--twinkle-delay:-2.4s;--twinkle-speed:8.4s"></i>
-                <i class="is-static" style="--x:88%;--y:31%;--size:2px"></i>
-                <i style="--x:91%;--y:36%;--size:1px;--twinkle-delay:-5.2s;--twinkle-speed:6.9s"></i>
-                <i class="is-major" style="--x:95%;--y:77%;--size:3px;--twinkle-delay:-1.1s;--twinkle-speed:7.2s"></i>
+    <main class="home-front" id="home">
+        <section class="home-ring-hero" aria-labelledby="home-title">
+            <img class="home-ring-art" src="assets/art/kiora-ring-sky.jpg" width="1983" height="793" alt="" fetchpriority="high">
+            <div class="home-ring-copy">
+                <h1 id="home-title">星を<br>あつめて</h1>
+                <a class="home-ring-link" href="#home-notes">ノートを読む <span aria-hidden="true">↗</span></a>
             </div>
-
-        </div>
-
-        <div class="starfall-layer" aria-hidden="true">
-            <i style="--x:5%;--size:1px;--fall-speed:9.2s;--fall-delay:-4.6s;--drift:13px"></i>
-            <i class="has-tail" style="--x:12%;--size:3px;--fall-speed:12.8s;--fall-delay:-9.1s;--drift:-18px;--tail:44px"></i>
-            <i style="--x:20%;--size:2px;--fall-speed:7.4s;--fall-delay:-2.3s;--drift:9px"></i>
-            <i style="--x:28%;--size:1px;--fall-speed:11.6s;--fall-delay:-7.8s;--drift:-11px"></i>
-            <i class="has-tail" style="--x:37%;--size:2px;--fall-speed:13.7s;--fall-delay:-5.2s;--drift:17px;--tail:31px"></i>
-            <i style="--x:44%;--size:1px;--fall-speed:8.6s;--fall-delay:-6.4s;--drift:-8px"></i>
-            <i style="--x:52%;--size:3px;--fall-speed:10.8s;--fall-delay:-1.7s;--drift:12px"></i>
-            <i style="--x:59%;--size:1px;--fall-speed:6.9s;--fall-delay:-4.1s;--drift:-14px"></i>
-            <i class="has-tail" style="--x:67%;--size:2px;--fall-speed:12.1s;--fall-delay:-10.2s;--drift:8px;--tail:56px"></i>
-            <i style="--x:73%;--size:1px;--fall-speed:9.8s;--fall-delay:-3.5s;--drift:16px"></i>
-            <i style="--x:80%;--size:2px;--fall-speed:13.3s;--fall-delay:-8.6s;--drift:-10px"></i>
-            <i style="--x:86%;--size:1px;--fall-speed:7.8s;--fall-delay:-5.8s;--drift:7px"></i>
-            <i class="has-tail" style="--x:92%;--size:4px;--fall-speed:11.3s;--fall-delay:-2.8s;--drift:-16px;--tail:38px"></i>
-            <i style="--x:97%;--size:1px;--fall-speed:8.9s;--fall-delay:-7.1s;--drift:10px"></i>
-            <i class="is-far" style="--x:9%;--size:1px;--fall-speed:15.8s;--fall-delay:-12.4s;--drift:-7px"></i>
-            <i class="is-far" style="--x:18%;--size:1px;--fall-speed:17.2s;--fall-delay:-5.9s;--drift:6px"></i>
-            <i class="is-bright" style="--x:32%;--size:3px;--fall-speed:8.1s;--fall-delay:-6.7s;--drift:21px"></i>
-            <i class="is-far" style="--x:49%;--size:1px;--fall-speed:14.7s;--fall-delay:-9.8s;--drift:-5px"></i>
-            <i class="has-tail is-streak" style="--x:63%;--size:3px;--fall-speed:7.2s;--fall-delay:-3.9s;--drift:28px;--tail:48px"></i>
-            <i class="is-far" style="--x:76%;--size:1px;--fall-speed:16.4s;--fall-delay:-13.1s;--drift:8px"></i>
-            <i class="is-bright" style="--x:89%;--size:3px;--fall-speed:9.4s;--fall-delay:-5.1s;--drift:-19px"></i>
-            <i class="is-far" style="--x:94%;--size:1px;--fall-speed:18.1s;--fall-delay:-8.3s;--drift:4px"></i>
-        </div>
-
-<!-- 首页中央 -->
-        <div class="hero-center">
-
-            <div class="hero-orbit-system">
-                <div class="hero-orbit-parallax">
-                <svg class="hero-orbits hero-orbits-back" viewBox="0 0 720 310" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="hero-orbit-fade-a" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0" stop-color="#9f8ca8" stop-opacity="0"/>
-                            <stop offset=".22" stop-color="#9f8ca8" stop-opacity=".54"/>
-                            <stop offset=".72" stop-color="#8493ad" stop-opacity=".38"/>
-                            <stop offset="1" stop-color="#8493ad" stop-opacity="0"/>
-                        </linearGradient>
-                        <linearGradient id="hero-orbit-fade-b" x1="0" y1="1" x2="1" y2="0">
-                            <stop offset="0" stop-color="#c09ab4" stop-opacity="0"/>
-                            <stop offset=".3" stop-color="#b08da9" stop-opacity=".42"/>
-                            <stop offset=".78" stop-color="#8c83a4" stop-opacity=".34"/>
-                            <stop offset="1" stop-color="#8c83a4" stop-opacity="0"/>
-                        </linearGradient>
-                        <filter id="hero-orbit-star-glow" x="-300%" y="-300%" width="700%" height="700%">
-                            <feGaussianBlur stdDeviation="1.8" result="soft-glow"/>
-                            <feMerge><feMergeNode in="soft-glow"/><feMergeNode in="SourceGraphic"/></feMerge>
-                        </filter>
-                    </defs>
-                    <g class="hero-orbit-motion hero-orbit-main">
-                        <g transform="rotate(-5 360 155)">
-                            <path id="hero-main-orbit-path" d="M88 155 A272 68 0 1 0 632 155 A272 68 0 1 0 88 155" stroke="url(#hero-orbit-fade-a)"/>
-                            <g class="orbit-runner orbit-runner-main" filter="url(#hero-orbit-star-glow)">
-                                <line x1="-12" y1="0" x2="-3" y2="0"/><circle r="2.2"/>
-                                <animateMotion dur="22s" begin="-7s" repeatCount="indefinite" rotate="auto"><mpath href="#hero-main-orbit-path"/></animateMotion>
-                            </g>
-                            <g class="orbit-runner orbit-runner-main orbit-runner-small" filter="url(#hero-orbit-star-glow)">
-                                <line x1="-7" y1="0" x2="-2" y2="0"/><circle r="1.25"/>
-                                <animateMotion dur="31s" begin="-19s" repeatCount="indefinite" rotate="auto"><mpath href="#hero-main-orbit-path"/></animateMotion>
-                            </g>
-                            <g class="orbit-runner orbit-runner-main orbit-runner-faint">
-                                <circle r="1"/>
-                                <animateMotion dur="39s" begin="-3s" repeatCount="indefinite" rotate="auto"><mpath href="#hero-main-orbit-path"/></animateMotion>
-                            </g>
-                        </g>
-                    </g>
-                    <g class="hero-orbit-motion hero-orbit-inclined">
-                        <g transform="rotate(42 360 155)">
-                            <path id="hero-inclined-orbit-path" d="M268 155 A92 216 0 1 0 452 155 A92 216 0 1 0 268 155" stroke="url(#hero-orbit-fade-b)"/>
-                            <g class="orbit-runner orbit-runner-inclined" filter="url(#hero-orbit-star-glow)">
-                                <line x1="-10" y1="0" x2="-3" y2="0"/><circle r="1.8"/>
-                                <animateMotion dur="27s" begin="-15s" repeatCount="indefinite" rotate="auto"><mpath href="#hero-inclined-orbit-path"/></animateMotion>
-                            </g>
-                            <g class="orbit-runner orbit-runner-inclined orbit-runner-small">
-                                <circle r="1.1"/>
-                                <animateMotion dur="36s" begin="-4s" repeatCount="indefinite" rotate="auto"><mpath href="#hero-inclined-orbit-path"/></animateMotion>
-                            </g>
-                        </g>
-                    </g>
-                    <g class="hero-orbit-motion hero-orbit-distant">
-                        <g transform="rotate(-12 360 155)">
-                            <path id="hero-distant-orbit-path" d="M45 155 A315 111 0 1 0 675 155 A315 111 0 1 0 45 155" stroke="rgba(122,137,161,.15)"/>
-                            <g class="orbit-runner orbit-runner-distant orbit-runner-faint">
-                                <line x1="-8" y1="0" x2="-2" y2="0"/><circle r="1.3"/>
-                                <animateMotion dur="48s" begin="-29s" repeatCount="indefinite" rotate="auto"><mpath href="#hero-distant-orbit-path"/></animateMotion>
-                            </g>
-                        </g>
-                    </g>
-                </svg>
-
-                <span class="orbit-star orbit-star-1" aria-hidden="true">✦</span>
-                <span class="orbit-star orbit-star-2" aria-hidden="true">✧</span>
-                <span class="orbit-star orbit-star-3" aria-hidden="true">✦</span>
-                <span class="orbit-star orbit-star-5" aria-hidden="true">✧</span>
-                </div>
-
-                <div class="star intro intro-2">✦</div>
-
-                <h1 class="hero-title intro intro-3">Kiora</h1>
-
-            </div>
-
-
-            <p class="subtitle intro intro-4">
-
-                a little universe
-                <br>
-
-                made of things I love
-
-            </p>
-
-
-            <p class="jp-text intro intro-5">
-                <span class="jp-line jp-line-1">星の降る場所で、</span>
-                <span class="jp-line jp-line-2">好きなものを集めています。</span>
-            </p>
-
-            <div class="hero-desktop-divider" aria-hidden="true"><span></span><b>✦</b><span></span></div>
-            <p class="hero-desktop-epigraph">好きなものを集めた<br>小さな宇宙。</p>
-
-        </div>
-
-
-        <!-- 向下滚动 -->
-        <a
-            href="about.html"
-            class="scroll intro intro-6"
-        >
-            scroll ↓
-        </a>
-
-    </section>
-
-    <main class="home-journal" aria-label="Latest writing and profile">
-        <section class="home-writing-column" aria-labelledby="home-writing-title">
-            <header class="home-journal-heading">
-                <div><p>最近のページ / 01</p><h2 id="home-writing-title">かきもの</h2></div>
-                <span>selected stories and recent notes</span>
-            </header>
-            <p id="home-writing-status" class="home-journal-status" role="status">最近のページを開いています…</p>
-            <div id="home-writing-featured" class="home-writing-featured"></div>
-            <div id="home-writing-recent" class="home-writing-recent"></div>
-            <a class="home-writing-all" href="writing.html">VIEW ALL WRITING →</a>
         </section>
 
-        <aside id="home-profile" class="home-profile-card" aria-labelledby="home-profile-title">
-            <header class="home-profile-heading">
-                <p>わたしの記録 / 02</p>
-                <h2 id="home-profile-title">わたしのこと</h2>
-            </header>
-            <p id="home-profile-status" class="home-journal-status" role="status">プロフィールを開いています…</p>
-            <div class="home-profile-identity">
-                <div class="home-profile-avatar"><img id="home-profile-avatar" alt="" hidden><span id="home-profile-avatar-placeholder">✦</span></div>
-                <div><p class="home-profile-kicker">KIORA.SPACE</p><h3 id="home-profile-name"></h3><p id="home-profile-tagline"></p></div>
-            </div>
-            <div id="home-profile-summary" class="home-profile-summary"></div>
-            <dl class="home-profile-index">
-                <div><dt>好きな作品</dt><dd id="home-profile-fandoms">—</dd></div>
-                <div><dt>お気に入り</dt><dd id="home-profile-favorites">—</dd></div>
-                <div><dt>乙女ゲームの好み</dt><dd id="home-profile-otome">—</dd></div>
-                <div><dt>いま遊んでいる</dt><dd id="home-profile-current">—</dd></div>
-            </dl>
-            <a class="home-profile-more" href="about.html">VIEW FULL PROFILE →</a>
-        </aside>
+        <div class="home-journal">
+            <section class="home-writing-column" id="home-notes" aria-labelledby="home-writing-title">
+                <header class="home-journal-heading">
+                    <h2 id="home-writing-title">最近のノート</h2>
+                </header>
+                <p id="home-writing-status" class="home-journal-status" role="status">ノートを読み込んでいます…</p>
+                <div class="home-writing-spread">
+                    <a id="home-writing-cover" class="home-writing-cover" href="writing.html" aria-label="ノート一覧">
+                        <img src="assets/art/kiora-note-lake.jpg" width="960" height="480" alt="">
+                    </a>
+                    <div class="home-writing-rows">
+                        <div id="home-writing-featured"></div>
+                        <div id="home-writing-recent"></div>
+                    </div>
+                </div>
+                <a class="home-index-link" href="writing.html">ノート一覧 <span aria-hidden="true">→</span></a>
+            </section>
+
+            <aside id="home-profile" class="home-profile-card" aria-label="わたしのこと">
+                <p id="home-profile-status" class="home-journal-status" role="status">プロフィールを読み込んでいます…</p>
+                <div class="home-profile-identity">
+                    <div class="home-profile-avatar"><img id="home-profile-avatar" alt="" hidden><span id="home-profile-avatar-placeholder" aria-hidden="true"></span></div>
+                    <div><h2 id="home-profile-name">Kiora</h2><p id="home-profile-tagline"></p></div>
+                </div>
+                <div id="home-profile-summary" class="home-profile-summary"></div>
+                <dl class="home-profile-index">
+                    <div><dt>好きな作品</dt><dd id="home-profile-fandoms">—</dd></div>
+                    <div><dt>お気に入り</dt><dd id="home-profile-favorites">—</dd></div>
+                    <div><dt>乙女ゲームの好み</dt><dd id="home-profile-otome">—</dd></div>
+                    <div><dt>いま遊んでいる</dt><dd id="home-profile-current">—</dd></div>
+                </dl>
+                <a class="home-index-link" href="about.html">プロフィールを見る <span aria-hidden="true">→</span></a>
+            </aside>
+        </div>
+
+        <canvas id="home-ring-trail" class="home-ring-trail" aria-hidden="true"></canvas>
     </main>
-    <footer class="standalone-footer">
-        <span>ひみつの星空アーカイブ</span><span>2026</span>
+
+    <footer class="standalone-footer home-footer">
+        <a href="/" class="site-footer-wordmark">Kiora</a>
+        <nav aria-label="フッターのナビゲーション">
+            <a href="about.html">わたしのこと</a>
+            <a href="archive.html">アーカイブ</a>
+            <a href="games.html">ゲーム</a>
+            <a href="writing.html">ノート</a>
+            <a href="study.html">まなび</a>
+        </nav>
+        <a href="#home">ページの先頭 <span aria-hidden="true">↑</span></a>
     </footer>
 <div id="login-modal" class="archive-modal">
         <div class="archive-modal-backdrop"></div>
 
-        <div class="archive-modal-card login-card">
+        <div class="archive-modal-card login-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
 
             <button
                 class="modal-close"
                 data-close-modal
                 type="button"
+                aria-label="閉じる"
             >
                 ×
             </button>
 
-            <div class="modal-symbol">✦</div>
-
-            <p class="modal-label">
-                ARCHIVE KEEPER
-            </p>
-
-            <h3>
-                Welcome back.
-            </h3>
-
-            <p class="modal-description">
-                星屑档案馆管理员入口
-            </p>
+            <h3 id="login-title">ログイン</h3>
 
             <form id="login-form">
 
                 <label>
-                    EMAIL / ID
+                    メールアドレス / ID
                     <input
                         id="login-username"
                         type="text"
                         autocomplete="username"
+                        autocapitalize="none"
                         spellcheck="false"
                         required
                     >
                 </label>
 
                 <label>
-                    PASSWORD
+                    パスワード
                     <input
                         id="login-password"
                         type="password"
@@ -301,27 +142,35 @@
                     >
                 </label>
 
-                <p id="login-message" class="form-message"></p>
-
-                <button class="modal-primary-button" type="submit">
-                    ENTER ARCHIVE
+                <button class="kiora-action is-primary" type="submit">
+                    ログイン
                 </button>
 
             </form>
+            <div id="account-panel" hidden>
+                <div><p id="account-role"></p><p id="account-identity"></p></div>
+                <div class="kiora-action-row">
+                    <button type="button" class="kiora-action" data-close-modal>閉じる</button>
+                    <button type="button" class="kiora-action is-danger" id="account-logout">ログアウト</button>
+                </div>
+            </div>
+            <p id="login-message" class="form-message" role="status"></p>
 
         </div>
     </div>
 
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="auth.js?v=20260920-1"></script>
+    <script src="auth.js?v=20261128-5"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="script.js?v=20261113-2"></script>
-    <script src="cms.js?v=20261109-1"></script>
-    <script src="site-nav.js?v=20261109-1"></script>
+    <script src="script.js?v=20261128-5"></script>
+    <script src="account.js?v=20261128-5"></script>
+    <script src="cms.js?v=20261128-5"></script>
+    <script src="site-nav.js?v=20261128-1"></script>
+    <script src="home-ring.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
-    <script src="kiora/kiora-dock.js?v=20260922-1"></script>
+    <script src="kiora/kiora-dock.js?v=20261128-4"></script>
 </body>
 </html>
 

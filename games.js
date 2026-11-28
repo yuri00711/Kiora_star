@@ -18,6 +18,14 @@
     };
     let games = [];
     let query = pageParams.get("q") || "";
+    const sortSelect = document.getElementById("games-sort");
+    const sortOptions = {
+        title: (a, b) => (a.title || "").localeCompare(b.title || "", "ja", { numeric: true }),
+        rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
+        played: (a, b) => playedDate(b).localeCompare(playedDate(a))
+    };
+    const playedDate = (game) => String(game.completed_at || game.completed_date || game.finished_at || game.played_at || game.started_at || game.start_date || "");
+    sortSelect.value = Object.hasOwn(sortOptions, pageParams.get("sort")) ? pageParams.get("sort") : "";
     let view = pageParams.get("view") === "index" || (!pageParams.has("view") && localStorage.getItem("kiora:games-view") === "index") ? "index" : "grid";
 
     const list = document.getElementById("games-list");
@@ -26,13 +34,14 @@
 
     function updateUrl() {
         const url = new URL(window.location.href);
-        ["status", "platform", "tag", "favorite", "q", "view"].forEach((key) => url.searchParams.delete(key));
+        ["status", "platform", "tag", "favorite", "q", "view", "sort"].forEach((key) => url.searchParams.delete(key));
         selection.status.forEach((value) => url.searchParams.append("status", value));
         selection.platforms.forEach((value) => url.searchParams.append("platform", value));
         selection.tags.forEach((value) => url.searchParams.append("tag", value));
         selection.favorite.forEach((value) => url.searchParams.append("favorite", value));
         if (query.trim()) url.searchParams.set("q", query.trim());
         if (view !== "grid") url.searchParams.set("view", view);
+        if (sortSelect.value) url.searchParams.set("sort", sortSelect.value);
         history.replaceState(history.state, "", url);
     }
 
@@ -110,23 +119,43 @@
         });
     }
 
-    function selectedValues() { return Object.values(selection).flatMap((set) => [...set]); }
+    function selectedFilters() {
+        return Object.entries(selection).flatMap(([key, values]) => [...values].map((value) => [key, value]));
+    }
+
+    function setQuery(value) {
+        query = value;
+        document.getElementById("games-search").value = value;
+        document.getElementById("games-search-mobile").value = value;
+    }
 
     function syncFilters() {
         document.querySelectorAll("[data-filter-key]").forEach((button) => {
             button.setAttribute("aria-pressed", selection[button.dataset.filterKey].has(button.dataset.filterValue));
         });
-        const active = selectedValues();
+        const filters = selectedFilters();
+        const active = query.trim() ? [["q", query.trim()], ...filters] : filters;
         document.getElementById("desktop-clear").hidden = !active.length;
-        document.getElementById("mobile-filter-count").textContent = active.length ? `(${active.length})` : "";
+        document.getElementById("mobile-filter-count").textContent = filters.length ? `(${filters.length})` : "";
         const bar = document.getElementById("active-filters");
         bar.hidden = !active.length;
         bar.replaceChildren();
-        active.forEach((value) => {
-            const span = document.createElement("span");
-            const key = Object.entries(selection).find(([, values]) => values.has(value))?.[0] || "";
-            span.textContent = filterValueLabel(key, value);
-            bar.append(span);
+        active.forEach(([key, value]) => {
+            const label = key === "q" ? `検索「${value}」` : filterValueLabel(key, value);
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "active-filter";
+            chip.textContent = `${label} ×`;
+            chip.setAttribute("aria-label", `${label}を解除`);
+            chip.addEventListener("click", () => {
+                if (key === "q") setQuery("");
+                else selection[key].delete(value);
+                updateUrl();
+                syncFilters();
+                render();
+                (bar.querySelector("button") || sortSelect).focus();
+            });
+            bar.append(chip);
         });
         if (active.length) {
             const clear = document.createElement("button");
@@ -144,7 +173,7 @@
 
     function filteredGames() {
         const needle = query.trim().toLocaleLowerCase();
-        return games.filter((game) => {
+        const matches = games.filter((game) => {
             const searchText = [game.title, ...gameTags(game), ...gamePlatforms(game)].join(" ").toLocaleLowerCase();
             return (!needle || searchText.includes(needle))
                 && matchesAny(selection.status, [gameStatus(game)])
@@ -152,6 +181,7 @@
                 && matchesAny(selection.tags, gameTags(game))
                 && matchesAny(selection.favorite, [favoriteLevel(game)]);
         });
+        return sortSelect.value ? matches.sort(sortOptions[sortSelect.value]) : matches;
     }
 
     function createCover(game, compact = false) {
@@ -165,7 +195,7 @@
         }
         const image = document.createElement("img");
         image.src = url;
-        image.alt = `${game.title || "Game"} cover`;
+        image.alt = "";
         image.loading = "lazy";
         image.addEventListener("error", () => { frame.classList.add("no-cover"); frame.replaceChildren("✦"); }, { once: true });
         frame.append(image);
@@ -189,7 +219,13 @@
         title.textContent = game.title || "タイトル未設定";
         const meta = document.createElement("p");
         meta.className = "game-card-meta";
-        meta.textContent = [statusLabel(gameStatus(game)), ...gamePlatforms(game)].filter(Boolean).join(" · ") || "未分類";
+        const badge = document.createElement("span");
+        badge.className = "catalogue-status";
+        badge.dataset.status = gameStatus(game);
+        badge.textContent = statusLabel(gameStatus(game));
+        const platforms = document.createElement("span");
+        platforms.textContent = gamePlatforms(game).join(" · ");
+        meta.append(badge, platforms);
         const foot = document.createElement("div");
         foot.className = "game-card-foot";
         const tags = gameTags(game);
@@ -234,19 +270,31 @@
         statusLine.hidden = Boolean(matches.length);
         statusLine.textContent = games.length ? "条件に合うゲームがありません。" : "最初のゲーム記録を待っています。";
         document.getElementById("games-count").textContent = `${String(matches.length).padStart(2, "0")} / ${String(games.length).padStart(2, "0")} 件`;
-        document.getElementById("games-result-heading").textContent = selectedValues().length || query ? "選んだゲーム" : "すべてのゲーム";
+        document.getElementById("games-result-heading").textContent = selectedFilters().length || query.trim() ? "絞り込み結果" : "すべてのゲーム";
         document.querySelectorAll("[data-view]").forEach((button) => button.setAttribute("aria-pressed", button.dataset.view === view));
     }
 
     function clearFilters() {
         Object.values(selection).forEach((set) => set.clear());
+        setQuery("");
         updateUrl();
         syncFilters();
         render();
     }
 
-    function closeSheet() { sheet.hidden = true; document.body.classList.remove("sheet-open"); }
-    function openSheet() { sheet.hidden = false; document.body.classList.add("sheet-open"); document.getElementById("close-filters").focus(); }
+    const filterButton = document.getElementById("open-filters");
+    function closeSheet() {
+        sheet.hidden = true;
+        document.body.classList.remove("sheet-open");
+        filterButton.setAttribute("aria-expanded", "false");
+        filterButton.focus();
+    }
+    function openSheet() {
+        sheet.hidden = false;
+        document.body.classList.add("sheet-open");
+        filterButton.setAttribute("aria-expanded", "true");
+        document.getElementById("close-filters").focus();
+    }
 
     document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => {
         view = button.dataset.view;
@@ -255,31 +303,41 @@
         render();
     }));
     [document.getElementById("games-search"), document.getElementById("games-search-mobile")].forEach((input) => input.addEventListener("input", (event) => {
-        query = event.target.value;
-        document.getElementById("games-search").value = query;
-        document.getElementById("games-search-mobile").value = query;
+        setQuery(event.target.value);
         updateUrl();
+        syncFilters();
         render();
     }));
+    sortSelect.addEventListener("change", () => { updateUrl(); render(); });
     document.getElementById("desktop-clear").addEventListener("click", clearFilters);
     document.getElementById("mobile-clear").addEventListener("click", clearFilters);
     document.getElementById("open-filters").addEventListener("click", openSheet);
     document.getElementById("close-filters").addEventListener("click", closeSheet);
     document.querySelector(".filter-sheet-backdrop").addEventListener("click", closeSheet);
     document.getElementById("apply-filters").addEventListener("click", closeSheet);
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !sheet.hidden) closeSheet(); });
+    document.addEventListener("keydown", (event) => {
+        if (sheet.hidden) return;
+        if (event.key === "Escape") closeSheet();
+        if (event.key !== "Tab") return;
+        const buttons = sheet.querySelectorAll(".filter-sheet-panel button");
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    });
 
     const [{ data, error }] = await Promise.all([
         db.from("games").select("*").order("sort_order", { ascending: true, nullsFirst: false }),
         auth.initialize(db)
     ]);
     if (error) {
-        statusLine.textContent = `Archive unavailable: ${error.message}`;
+        window.KioraUi.unavailable(statusLine, { error, back: { href: "index.html", label: "ホームに戻る" } });
         return;
     }
     games = data || [];
-    document.getElementById("games-search").value = query;
-    document.getElementById("games-search-mobile").value = query;
+    setQuery(query);
     renderFilterSets();
     syncFilters();
     render();
@@ -303,7 +361,7 @@
         if (!auth.can("game:create")) return;
         const add = document.createElement("button");
         add.type = "button";
-        add.textContent = "＋ ADD RECORD";
+        add.textContent = "＋ ゲームを追加";
         add.addEventListener("click", () => openEditor(null));
         admin.append(add);
     }
