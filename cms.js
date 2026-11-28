@@ -1265,6 +1265,28 @@
         return items.find((item) => item.is_pinned) || items[0] || null;
     }
 
+    const defaultNoteCover = "assets/art/kiora-note-lake.jpg";
+
+    function setWritingCover(image, cover, fallback) {
+        const source = cover || fallback;
+        if (!source || image.dataset.coverSource === source) return;
+        image.dataset.coverSource = source;
+        image.hidden = false;
+        const onError = () => {
+            if (fallback && image.getAttribute("src") !== fallback) {
+                image.src = fallback;
+                return;
+            }
+            image.onerror = null;
+            image.hidden = true;
+            image.parentElement?.classList.add("is-missing");
+        };
+        image.onload = () => image.parentElement?.classList.remove("is-missing");
+        image.onerror = onError;
+        if (image.getAttribute("src") !== source) image.src = source;
+        else if (image.complete && !image.naturalWidth) onError();
+    }
+
     function writingCoverLink(writing, featured = false) {
         const cover = safeUrl(writing.cover_url);
         if (!cover && !featured) return null;
@@ -1273,13 +1295,9 @@
         link.setAttribute("aria-label", `${writing.title || "ノート"}を読む`);
         const image = create("img");
         image.alt = "";
-        image.src = cover || "assets/art/kiora-note-lake.jpg";
         image.loading = featured ? "eager" : "lazy";
-        image.addEventListener("error", () => {
-            if (featured && cover) image.src = "assets/art/kiora-note-lake.jpg";
-            else link.classList.add("is-missing");
-        }, { once: true });
         link.append(image);
+        setWritingCover(image, cover, featured ? defaultNoteCover : null);
         return link;
     }
 
@@ -1325,16 +1343,11 @@
         const items = state.writings.filter((item) => isAdmin() || item.is_public);
         const featured = featuredWriting(items);
         if (cover && image) {
-            const fallback = "assets/art/kiora-note-lake.jpg";
             const coverUrl = safeUrl(featured?.cover_url);
             cover.href = featured ? readingHref(featured) : "writing.html";
             cover.setAttribute("aria-label", featured?.title || "ノート一覧");
             cover.onclick = () => window.KioraNavigation?.capture({ label: "ノート" });
-            image.onerror = () => {
-                image.onerror = null;
-                image.src = fallback;
-            };
-            image.src = coverUrl || fallback;
+            setWritingCover(image, coverUrl, defaultNoteCover);
         }
         if (!featured) {
             featuredHost.append(create("p", "home-journal-empty", "表示できるノートはまだありません。"));

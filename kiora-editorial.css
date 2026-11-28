@@ -370,6 +370,7 @@ body.editorial-page :is(#write-title, #write-subtitle) { padding: 8px 10px; bord
     color: var(--ink-deep); background: var(--paper); font: 550 .82rem/1.4 var(--font-body);
 }
 .editorial-page .music-list-item.is-current { box-shadow: inset 3px 0 #7599c6; background: var(--blue-soft); }
+.editorial-page .music-list-item.is-current .music-select-button { color: #345992; background: #e0edfa; }
 .editorial-page .music-list-item { padding-inline: 9px; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; border-radius: 0; }
 .editorial-page :is(.music-list-copy strong, .music-list-copy span) { color: var(--ink-deep); white-space: normal; overflow-wrap: anywhere; }
 .editorial-page .music-list-copy strong { font: 600 1rem/1.45 var(--font-editorial); }
@@ -377,6 +378,13 @@ body.editorial-page :is(#write-title, #write-subtitle) { padding: 8px 10px; bord
 .editorial-page .music-lyric-lines { padding: 0 8px; max-height: 195px; border-left: 1px solid var(--line); }
 .editorial-page .music-lyric-line { opacity: 1; color: var(--ink-muted); padding: 6px; font-size: .9rem; transition: background-color .18s; }
 .editorial-page .music-lyric-line.is-current { background: #dceafb; color: var(--ink-deep); transform: none; }
+
+@media (max-width: 767px) {
+    body[data-page="archive"]:has(#kiora-dock-root:not([hidden])) .standalone-archive {
+        width: auto;
+        margin-inline: var(--site-gutter) calc(max(16px, env(safe-area-inset-right)) + 57px);
+    }
+}
 
 @media (max-width: 760px) {
     .editorial-page .standalone-about .about-profile-lead { grid-template-columns: 1fr; }

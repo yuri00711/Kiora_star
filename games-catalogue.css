@@ -328,6 +328,14 @@ body[data-page="games"] :is(.game-editor-actions, .character-editor-actions) { b
     .record-sale-history li { grid-template-columns: auto minmax(0, 1fr); }
     .record-sale-history strong { grid-column: 2; }
 }
+@media (max-width: 580px) {
+    body[data-page="games"] .record-section-index { flex-wrap: wrap; overflow: visible; gap: 0 6px; }
+    body[data-page="games"] .record-section-index a {
+        min-width: 0; max-width: 100%; padding-inline: 10px; letter-spacing: .04em;
+        overflow-wrap: anywhere;
+    }
+    body[data-page="games"] .record-section-index a + a { border-left: 0; }
+}
 body[data-page="games"]:has(.games-layout),
 body[data-page="games"]:has(.game-detail-shell, .game-full-record-shell, .character-detail-shell) {
     background: linear-gradient(155deg, var(--paper) 55%, #f1eef9);
