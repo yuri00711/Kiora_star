@@ -24,14 +24,14 @@
     let previewing = false;
     let saving = false;
     let draftTimer;
-    let coverObjectUrl = "";
-    let uploadedCover = null;
-
     const field = (id) => document.getElementById(id);
-    const coverImage = field("write-cover-preview");
-    const coverFile = field("write-cover-file");
-    const coverInput = field("write-cover");
-    const coverTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+    const cover = window.KioraMedia.picker(field("write-cover-editor"), {
+        id: "write-cover", label: "カバー画像", folder: "writings", hint: "ノート一覧とホームに表示"
+    });
+    const readingArt = window.KioraMedia.picker(field("write-reading-art-editor"), {
+        id: "write-reading-art", label: "読書ページの挿絵", folder: "writings", portrait: true,
+        hint: "読書ページ右側に表示。空欄ではカバー画像を使用"
+    });
     const setMessage = (text, error = false) => {
         message.textContent = text;
         message.classList.toggle("error", error);
@@ -53,7 +53,8 @@
             gameId: field("write-game").value,
             tags: field("write-tags").value,
             sortOrder: field("write-sort").value,
-            cover: field("write-cover").value,
+            cover: cover.value,
+            readingArt: readingArt.value,
             pinned: field("write-pinned").checked,
             isPublic: field("write-public").checked,
             body: body.value,
@@ -70,9 +71,8 @@
         field("write-game").value = String(draft.gameId || "");
         field("write-tags").value = draft.tags || "";
         field("write-sort").value = draft.sortOrder ?? "";
-        clearPendingCover();
-        coverInput.value = draft.cover || "";
-        renderCoverPreview();
+        cover.restore(draft.cover);
+        readingArt.restore(draft.readingArt ?? currentWriting?.reading_art_url);
         field("write-pinned").checked = Boolean(draft.pinned);
         field("write-public").checked = draft.isPublic !== false;
         updateSaveLabel();
@@ -256,96 +256,6 @@
         else window.location.replace(fallback);
     }
     field("write-back").addEventListener("click", goBack);
-    function coverMessage(text, isError = false) {
-        const status = field("write-cover-message");
-        status.textContent = text;
-        status.classList.toggle("error", isError);
-    }
-
-    function clearPendingCover() {
-        if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
-        coverObjectUrl = "";
-        coverFile.value = "";
-        uploadedCover = null;
-    }
-
-    function renderCoverPreview() {
-        const file = coverFile.files[0];
-        const stored = currentWriting?.cover_url || "";
-        const url = coverObjectUrl || common.safeUrl(coverInput.value);
-        const empty = field("write-cover-empty");
-        coverImage.hidden = !url;
-        empty.hidden = Boolean(url);
-        if (url) coverImage.src = url;
-        else coverImage.removeAttribute("src");
-        field("write-cover-remove").hidden = !file && !coverInput.value.trim();
-        field("write-cover-reset").hidden = !stored || (!file && coverInput.value.trim() === stored);
-        field("write-cover-file-label").textContent = url ? "画像を変更" : "画像を選ぶ";
-        const fileName = field("write-cover-file-name");
-        fileName.hidden = !file;
-        fileName.textContent = file ? `${file.name}（未保存）` : "";
-    }
-
-    coverImage.addEventListener("error", () => {
-        if (coverObjectUrl) {
-            clearPendingCover();
-            renderCoverPreview();
-            coverMessage("この画像を開けませんでした。別の画像を選んでください。", true);
-            return;
-        }
-        coverImage.hidden = true;
-        field("write-cover-empty").hidden = false;
-        coverMessage("画像を読み込めませんでした。URLを確認するか、画像を選び直してください。", true);
-    });
-    coverFile.addEventListener("change", () => {
-        const file = coverFile.files[0];
-        if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
-        coverObjectUrl = "";
-        uploadedCover = null;
-        coverMessage("");
-        if (file && (!coverTypes.has(file.type) || file.size > 5 * 1024 * 1024)) {
-            clearPendingCover();
-            coverMessage("JPG・PNG・WEBP・GIF の画像を5MB以下で選んでください。", true);
-        } else if (file) {
-            coverObjectUrl = URL.createObjectURL(file);
-        }
-        renderCoverPreview();
-        scheduleDraft();
-    });
-    coverInput.addEventListener("change", () => {
-        clearPendingCover();
-        coverMessage("");
-        renderCoverPreview();
-    });
-    field("write-cover-remove").addEventListener("click", () => {
-        clearPendingCover();
-        coverInput.value = "";
-        coverMessage("保存すると、このノートのカバーが外れます。");
-        renderCoverPreview();
-        field("write-cover-file").focus();
-        scheduleDraft();
-    });
-    field("write-cover-reset").addEventListener("click", () => {
-        clearPendingCover();
-        coverInput.value = currentWriting?.cover_url || "";
-        coverMessage("");
-        renderCoverPreview();
-        field("write-cover-file").focus();
-        scheduleDraft();
-    });
-
-    async function uploadCover() {
-        const file = coverFile.files[0];
-        if (!file) return coverInput.value.trim() || null;
-        if (uploadedCover?.file === file) return uploadedCover.url;
-        const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-        const path = `writings/${crypto.randomUUID()}.${extension}`;
-        const { data, error } = await auth.uploadSiteMedia(file, path);
-        if (error || !data?.publicUrl) throw error || new Error("画像の保存先を確認できませんでした。");
-        uploadedCover = { file, url: data.publicUrl };
-        return uploadedCover.url;
-    }
-
     function managedPath(url) {
         try {
             const marker = "/storage/v1/object/public/site-media/";
@@ -390,14 +300,12 @@
         setMessage("保存しています…");
         saveState.textContent = "保存中…";
         let result;
-        let savingCover = Boolean(coverFile.files[0]);
+        let savingImages = true;
         try {
             await window.KioraUi.withFormBusy(form, [field("write-back")], async () => {
-                if (savingCover) coverMessage("画像をアップロードしています…");
-                payload.cover_url = await uploadCover();
-                if (currentWriting && payload.cover_url === (currentWriting.cover_url || null)) delete payload.cover_url;
-                savingCover = false;
-                coverMessage("");
+                if (cover.dirty) payload.cover_url = await cover.save();
+                if (readingArt.dirty) payload.reading_art_url = await readingArt.save();
+                savingImages = false;
                 result = await auth.write(
                     currentWriting ? "writing_update" : "writing_create",
                     currentWriting ? { id: currentWriting.id, data: payload } : { data: payload },
@@ -406,9 +314,8 @@
                 if (result.error || !result.data?.id) throw result.error || new Error("保存結果を確認できませんでした。");
             });
         } catch (error) {
-            if (savingCover) {
-                coverMessage("画像をアップロードできませんでした。保存済みのカバーはそのままです。", true);
-                setMessage("画像をアップロードできませんでした。画像を選び直すか、もう一度保存してください。", true);
+            if (savingImages) {
+                setMessage(error.message, true);
             } else {
                 setMessage(`保存できませんでした：${error.message}`, true);
             }
@@ -473,6 +380,8 @@
             return;
         }
         currentWriting = data;
+        cover.reset(data.cover_url);
+        readingArt.reset(data.reading_art_url);
         applyDraft({
             title: data.title,
             subtitle: data.subtitle,
@@ -483,6 +392,7 @@
             tags: (data.tags || []).join(", "),
             sortOrder: data.sort_order,
             cover: data.cover_url,
+            readingArt: data.reading_art_url,
             pinned: data.is_pinned,
             isPublic: data.is_public,
             body: data.body

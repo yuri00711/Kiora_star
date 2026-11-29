@@ -14,7 +14,8 @@
     <link rel="stylesheet" href="writing-magazine.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
-    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-9">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-12">
+    <link rel="stylesheet" href="kiora-media.css?v=20261129-12">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
@@ -47,6 +48,7 @@
     </header>
     <main class="standalone-page standalone-writing">
         <header class="standalone-page-heading">
+            <img id="note-page-header-image" class="note-page-header-image" alt="" hidden>
             <h1>ノート</h1>
             <span>物語と日々のこと、夢のかけらを集めています。</span>
         </header>
@@ -61,6 +63,7 @@
                 <div class="writing-directory-tools">
                     <label for="writing-search">ノートを探す <input id="writing-search" type="search" placeholder="タイトル・タグ" autocomplete="off"></label>
                     <div id="writing-page-admin" class="writing-page-admin"></div>
+                    <button id="note-page-media-button" class="page-image-admin" type="button" hidden>見出し画像を編集</button>
                 </div>
             </div>
             <p id="writing-page-status" class="writing-page-status" role="status">アーカイブを読み込んでいます…</p>
@@ -77,7 +80,9 @@
     <script src="navigation-state.js?v=20261109-3"></script>
     <script src="script.js?v=20261128-5"></script>
     <script src="article-common.js?v=20261129-7"></script>
-    <script src="cms.js?v=20261129-9"></script>
+    <script src="kiora-media.js?v=20261129-12"></script>
+    <script src="kiora-page-media.js?v=20261129-12"></script>
+    <script src="cms.js?v=20261129-12"></script>
     <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>

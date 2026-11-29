@@ -1,0 +1,79 @@
+-- Run after supabase-site-settings-migration.sql and supabase-writing-home-feature-migration.sql.
+-- Then deploy editor-api and the static site. Existing URLs and pin selections carry forward.
+begin;
+
+alter table public.writings add column if not exists reading_art_url text;
+alter table public.site_profile
+    add column if not exists hero_background_url text,
+    add column if not exists current_game_image_url text;
+alter table public.site_settings
+    add column if not exists note_header_url text,
+    add column if not exists games_header_url text,
+    add column if not exists games_showcase jsonb;
+
+create or replace function public.save_writing(p_id bigint, p_changes jsonb)
+returns table (id bigint)
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+    draft public.writings;
+    saved_id bigint;
+begin
+    -- Serialize edits before taking any row locks so replacing the pin is atomic.
+    perform pg_catalog.pg_advisory_xact_lock(492381, 1);
+
+    if p_id is not null then
+        select w.* into draft from public.writings as w where w.id = p_id for update;
+        if not found then
+            raise exception 'Writing not found' using errcode = 'P0002';
+        end if;
+    end if;
+
+    draft := pg_catalog.jsonb_populate_record(draft, p_changes);
+    draft.published_at := coalesce(draft.published_at, now());
+    draft.tags := coalesce(draft.tags, '{}'::text[]);
+    draft.is_public := coalesce(draft.is_public, true);
+    draft.is_pinned := coalesce(draft.is_pinned, false)
+        and draft.is_public and draft.published_at <= now()
+        and coalesce(draft.category in ('game_review', 'essay', 'dream'), false);
+
+    if draft.is_pinned then
+        update public.writings as previous
+        set is_pinned = false
+        where previous.is_pinned and previous.id is distinct from p_id;
+    end if;
+
+    if p_id is null then
+        insert into public.writings as w
+            (title, subtitle, body, category, published_at, cover_url, reading_art_url, tags,
+             is_pinned, is_public, excerpt, sort_order, game_id)
+        values
+            (draft.title, draft.subtitle, draft.body, draft.category, draft.published_at,
+             draft.cover_url, draft.reading_art_url, draft.tags, draft.is_pinned, draft.is_public,
+             draft.excerpt, draft.sort_order, draft.game_id)
+        returning w.id into saved_id;
+    else
+        update public.writings as w
+        set title = draft.title, subtitle = draft.subtitle, body = draft.body,
+            category = draft.category, published_at = draft.published_at, cover_url = draft.cover_url,
+            reading_art_url = draft.reading_art_url,
+            tags = draft.tags, is_pinned = draft.is_pinned, is_public = draft.is_public,
+            excerpt = draft.excerpt, sort_order = draft.sort_order, game_id = draft.game_id
+        where w.id = p_id
+        returning w.id into saved_id;
+    end if;
+
+    if saved_id is null then
+        raise exception 'Writing could not be saved' using errcode = '42501';
+    end if;
+    return query select saved_id;
+end;
+$$;
+
+revoke all on function public.save_writing(bigint, jsonb) from public, anon;
+grant execute on function public.save_writing(bigint, jsonb) to authenticated, service_role;
+
+notify pgrst, 'reload schema';
+commit;

@@ -47,6 +47,7 @@
     };
 
     const byId = (id) => document.getElementById(id);
+    const media = window.KioraMedia;
     const isAdmin = () => auth.role !== "viewer";
     const isOwner = () => auth.role === "owner";
     const value = (id) => byId(id)?.value ?? "";
@@ -634,6 +635,7 @@
     }
 
     function renderProfileIdentity() {
+        media?.showImage(byId("profile-hero-image"), state.profile.hero_background_url);
         const avatar = byId("profile-display-avatar");
         const placeholder = byId("profile-display-avatar-placeholder");
         const avatarUrl = safeUrl(state.profile.avatar_url);
@@ -732,16 +734,14 @@
             currentLink.onclick = () => window.KioraNavigation?.capture({ label: "About" });
         }
         if (coverLink) {
+            const preferred = safeUrl(state.profile.current_game_image_url);
             const cover = safeUrl(linked?.cover_url);
             const image = coverLink.querySelector("img");
-            coverLink.hidden = !cover;
+            coverLink.hidden = !(preferred || cover);
             coverLink.href = currentLink.href;
             coverLink.setAttribute("aria-label", `${current.textContent}のゲーム記録を開く`);
             coverLink.onclick = currentLink.onclick;
-            image.onerror = () => { coverLink.hidden = true; };
-            if (cover && image.getAttribute("src") !== cover) image.src = cover;
-            else if (!cover) image.removeAttribute("src");
-            else if (image.complete && !image.naturalWidth) coverLink.hidden = true;
+            media.showImage(image, preferred, cover, () => { coverLink.hidden = true; });
         }
         if (subtitle) {
             subtitle.textContent = setting.subtitle || "";
@@ -918,11 +918,26 @@
     }
 
     // Profile editors
+    const profileImages = byId("profile-avatar-editor") ? [
+        ["avatar_url", media.picker(byId("profile-avatar-editor"), {
+            id: "profile-edit-avatar", label: "アイコン画像", folder: "profile",
+            hint: "円形で表示"
+        })],
+        ["hero_background_url", media.picker(byId("profile-hero-editor"), {
+            id: "profile-edit-hero", label: "プロフィールの背景", folder: "profile",
+            hint: "横長の画像。未設定の場合はサイトの背景画像を使用"
+        })],
+        ["current_game_image_url", media.picker(byId("profile-current-image-editor"), {
+            id: "profile-edit-current-image", label: "いま遊んでいるゲームの画像", folder: "profile", portrait: true,
+            hint: "未設定の場合は、関連づけたゲームの表紙を使用"
+        })]
+    ] : [];
+
     function openProfileEditor() {
         if (!isAdmin()) return;
         byId("profile-edit-nickname").value = state.profile.nickname || "";
         byId("profile-edit-tagline").value = state.profile.tagline || "";
-        byId("profile-edit-avatar").value = state.profile.avatar_url || "";
+        profileImages.forEach(([key, picker]) => picker.reset(state.profile[key]));
         byId("profile-edit-summary").value = state.profile.summary || "";
         byId("profile-edit-about").value = state.profile.about_text || "";
         byId("profile-edit-free-title").value = state.profile.free_space_title || "";
@@ -941,9 +956,11 @@
     window.KioraUi.onSubmit(byId("profile-form"), async () => {
         if (!isAdmin()) return;
         showMessage("profile-form-message", "Saving…");
-        let avatarUrl;
+        const images = {};
         try {
-            avatarUrl = await uploadImage("profile-edit-avatar-file", "profile", value("profile-edit-avatar"));
+            for (const [key, picker] of profileImages) {
+                if (picker.dirty) images[key] = await picker.save();
+            }
         } catch (error) {
             showMessage("profile-form-message", `上传失败：${error.message}`, true);
             return;
@@ -952,7 +969,7 @@
             id: 1,
             nickname: optional(value("profile-edit-nickname")),
             tagline: optional(value("profile-edit-tagline")),
-            avatar_url: avatarUrl,
+            ...images,
             summary: optional(value("profile-edit-summary")),
             about_text: optional(value("profile-edit-about")),
             free_space_title: optional(value("profile-edit-free-title")),
@@ -977,7 +994,6 @@
                 return;
             }
         }
-        await removeReplacedImage(state.profile.avatar_url, avatarUrl);
         byId("profile-modal").dataset.dirty = "false";
         bridge.closeModal(byId("profile-modal"));
         await refreshAtSameScroll(loadProfile);
@@ -1322,7 +1338,7 @@
 
     function writingCoverLink(writing, featured = false) {
         const cover = safeUrl(writing.cover_url);
-        if (!cover) return null;
+        if (!cover && !featured) return null;
         const link = create("a", "writing-directory-cover");
         link.href = readingHref(writing);
         link.setAttribute("aria-label", `${writing.title || "ノート"}を読む`);
@@ -1331,7 +1347,7 @@
         image.alt = "";
         image.loading = featured ? "eager" : "lazy";
         link.append(image);
-        setWritingCover(image, cover);
+        setWritingCover(image, cover, featured ? defaultNoteCover : null);
         return link;
     }
 
@@ -1489,8 +1505,15 @@
 
         items.filter((item) => String(item.id) !== String(featured?.id)).forEach((writing) => {
             const row = create("article", "writing-flow-item");
+            row.dataset.category = writing.category;
             const coverLink = writingCoverLink(writing);
-            if (coverLink) row.append(coverLink);
+            if (coverLink) {
+                row.append(coverLink);
+            } else {
+                const thumbnail = create("span", "writing-flow-placeholder");
+                thumbnail.setAttribute("aria-hidden", "true");
+                row.append(thumbnail);
+            }
             const copy = create("div", "writing-flow-copy");
             const heading = create("h3");
             const title = create("a", "writing-directory-title", writing.title || "タイトル未設定");
@@ -1754,6 +1777,9 @@
     });
 
     updateAdminControls();
+    if (byId("note-page-media-button")) {
+        window.KioraPageMedia.mount({ db, button: byId("note-page-media-button"), image: byId("note-page-header-image") });
+    }
     Promise.all([loadProfile(), loadWritings()]).then(() => {
         window.KioraNavigation?.restore();
     });

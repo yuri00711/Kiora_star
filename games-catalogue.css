@@ -1,20 +1,35 @@
 /* The catalogue, its records and the editors share the paper and ink of the home page. */
 body[data-page="games"] :is(.games-header, .games-showcase, .games-layout, .games-footer) {
-    width: min(1320px, calc(100% - 2 * var(--site-gutter)));
+    width: min(1440px, calc(100% - 2 * var(--site-gutter)));
 }
 body[data-page="games"] :is(.games-atmosphere, .game-sky) {
     background: linear-gradient(150deg, var(--paper), var(--blue-soft) 58%, var(--paper));
 }
 body[data-page="games"] :is(.games-stars, .game-starfall, .game-orbits) { display: none; }
 body[data-page="games"] .games-header {
-    min-height: 0;
-    margin-block: clamp(13px, 2.2vw, 28px) 0;
-    padding: 0 0 9px 14px;
+    position: relative; isolation: isolate; min-height: 0;
+    margin-block: clamp(9px, 1.6vw, 19px) 0;
+    padding: 0 12px 11px 14px;
     gap: 10px;
-    border: 0; border-inline-start: 3px solid var(--peach-orange);
+    border: 0;
     border-radius: 0; background: none; box-shadow: none;
 }
 body[data-page="games"] .games-header::before,
+body[data-page="games"] .games-page-header-image {
+    content: ""; pointer-events: none; position: absolute; z-index: -1;
+    inset: -8px 0 -2px auto; width: 54%; height: auto;
+    transform: none; border: 0; border-radius: 0;
+    clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(90deg, #fbf9f8db, #fbf9f839),
+        url("assets/art/kiora-ring-sky.jpg") right 100% / cover, #e6eefd;
+}
+body[data-page="games"] .games-page-header-image {
+    content: normal; height: calc(100% + 10px); object-fit: cover; background: none;
+}
+body[data-page="games"] .games-header:has(.games-page-header-image:not([hidden]))::before {
+    background: linear-gradient(90deg, #fbf9f8d9, #fbf9f82a); z-index: 0;
+}
+.games-heading-copy, .games-header-nav { position: relative; z-index: 1; }
 body[data-page="games"] .games-header::after {
     content: none;
 }
@@ -25,6 +40,13 @@ body[data-page="games"] :is(.games-header h1, .game-record-heading h1, .game-rec
     letter-spacing: .02em;
 }
 body[data-page="games"] .games-header h1 { margin: 0; font-size: clamp(1.95rem, 4vw, 3.4rem); line-height: 1.16; }
+.games-heading-copy h1 { position: relative; width: fit-content; }
+.games-heading-copy h1::after {
+    content: ""; position: absolute; pointer-events: none; top: 18%; left: calc(100% + 15px);
+    width: clamp(47px, 7vw, 100px); height: .48em;
+    border: 1px solid #aaacca; border-left-color: transparent; border-bottom-color: transparent;
+    border-radius: 50%; transform: rotate(-23deg);
+}
 body[data-page="games"] :is(.games-heading-copy p, .games-heading-copy > span) {
     color: var(--ink-muted);
     font-size: .87rem;
@@ -69,11 +91,11 @@ body[data-page="games"] :is(.games-header-nav a, #games-admin-actions button, #o
     clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
     transition: background-color .18s ease;
 }
-.games-showcase-entry:nth-child(2) { --showcase-paper: #f0e7fa; --showcase-height: 119px; }
-.games-showcase-entry:nth-child(3) { --showcase-paper: #fff0cc; --showcase-height: 132px; }
+.games-showcase-entry:nth-child(2) { --showcase-paper: #f1e3ff; --showcase-height: 170px; }
+.games-showcase-entry:nth-child(3) { --showcase-paper: #fff0cc; --showcase-height: 182px; }
 .games-showcase-entry:hover::before { background-color: #f8decb; }
 body[data-page="games"] .games-showcase-entry .game-card-cover {
-    position: relative; width: 100%; height: clamp(70px, 14vw, var(--showcase-height, 150px));
+    position: relative; width: 100%; height: clamp(75px, 15vw, var(--showcase-height, 193px));
     min-height: 0; aspect-ratio: auto; border: 0; border-radius: 0;
     display: grid; place-items: center; background: none; overflow: hidden; box-shadow: none;
     clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
@@ -86,10 +108,23 @@ body[data-page="games"] .games-showcase-entry .game-card-cover img {
 }
 .games-showcase-entry:nth-child(2) { --showcase-focus: 28%; }
 .games-showcase-entry:nth-child(3) { --showcase-focus: 39%; }
-.games-showcase-title {
-    display: block; width: 100%; max-width: 100%; padding: 4px 8px 4px 10px;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font: 650 clamp(.78rem, 1.5vw, .95rem)/1.45 var(--font-editorial);
+.games-showcase-caption {
+    position: absolute; inset: auto 0 0;
+    display: grid; gap: 2px; padding: 7px 10% 7px 5%;
+    background: linear-gradient(100deg, var(--showcase-paper, #e7f0fc), #fbfaf8dc 67%, #fbfaf8b8);
+    clip-path: polygon(1.8% 0, 97% 0, 94% 100%, 0 100%);
+}
+.games-showcase-name, .games-showcase-meta {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.games-showcase-name {
+    font: 700 clamp(.82rem, 1.55vw, 1.14rem)/1.35 var(--font-editorial);
+}
+.games-showcase-meta {
+    color: var(--ink-muted); font: 550 .73rem/1.35 var(--font-body);
+}
+.games-showcase-entry:hover .games-showcase-name {
+    text-decoration: underline; text-underline-offset: .17em;
 }
 
 body[data-page="games"] .games-layout {
@@ -97,9 +132,10 @@ body[data-page="games"] .games-layout {
     gap: 11px;
     padding-block: clamp(8px, 1.6vw, 19px) 72px;
 }
-body[data-page="games"] .games-layout > .games-index {
+body[data-page="games"] .games-control-band > .games-index {
     position: relative; top: auto; z-index: 3;
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    width: auto; margin: 0;
     max-height: none; overflow: visible; padding: 0 0 10px;
     border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
     background: transparent; box-shadow: none;
@@ -175,6 +211,21 @@ body[data-page="games"] .games-result-heading > div:first-child { margin-right: 
 body[data-page="games"] .games-result-heading h2 {
     font: 650 clamp(1.18rem, 2.5vw, 1.6rem)/1.35 var(--font-editorial);
     color: var(--ink-deep);
+}
+@media (min-width: 1200px) {
+    .games-control-band {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 5px 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line);
+    }
+    body[data-page="games"] .games-control-band > .games-index,
+    body[data-page="games"] .games-control-band .games-result-heading {
+        padding: 0; margin: 0; border: 0;
+    }
+    body[data-page="games"] .games-control-band .games-result-heading > div:first-child { margin: 0; }
+    .games-result-heading h2 {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: nowrap;
+    }
 }
 .catalogue-sort { display: flex; gap: 6px; align-items: center; color: var(--ink-muted); font: 500 .78rem var(--font-body); white-space: nowrap; }
 .catalogue-sort select { flex: 1; }
@@ -331,7 +382,7 @@ body[data-page="games"] :is(.game-editor-actions, .character-editor-actions) { b
 
 @media (max-width: 850px) {
     body[data-page="games"] .games-layout { display: block; }
-    body[data-page="games"] .games-layout > .games-index { display: none; }
+    body[data-page="games"] .games-control-band > .games-index { display: none; }
     body[data-page="games"] .mobile-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 8px; gap: 8px 10px; }
     body[data-page="games"] .games-result-heading { margin-top: 7px; }
     body[data-page="games"] .filter-sheet { display: block; z-index: 10010; position: fixed; inset: 0; }
@@ -370,6 +421,10 @@ body[data-page="games"] :is(.game-editor-actions, .character-editor-actions) { b
     .games-showcase-entry:nth-child(2) { --showcase-height: 58px; }
     .games-showcase-entry:nth-child(3) { --showcase-height: 66px; }
     body[data-page="games"] .games-showcase-entry .game-card-cover { height: var(--showcase-height, 76px); }
+    .games-showcase-caption { padding-block: 4px; }
+    .games-showcase-meta { display: none; }
+    body[data-page="games"] .games-header::before,
+    body[data-page="games"] .games-page-header-image { width: 34%; opacity: .57; }
 }
 @media (max-width: 767px) {
     body[data-page="games"] .game-index-shell .game-index-row {

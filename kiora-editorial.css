@@ -41,20 +41,42 @@ body.editorial-page {
 /* Notes directory */
 .editorial-page :is(.standalone-writing, .standalone-about) { padding-top: clamp(14px, 2vw, 28px); }
 .editorial-page .standalone-writing .standalone-page-heading {
-    isolation: isolate; display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 22px;
-    margin-bottom: 0; padding: 0 0 clamp(9px, 1.35vw, 16px) 14px; background: none;
-    border-inline-start: 3px solid var(--peach-orange);
+    isolation: isolate; display: block;
+    margin-bottom: 0; padding: 0 0 clamp(10px, 1.3vw, 16px) 14px; background: none;
 }
-.editorial-page .standalone-writing .standalone-page-heading h1 { font-size: clamp(1.9rem, 4vw, 3.35rem); }
+.editorial-page .standalone-writing .standalone-page-heading h1 {
+    position: relative; z-index: 1; width: fit-content; font-size: clamp(1.9rem, 4vw, 3.35rem);
+}
+.standalone-writing .standalone-page-heading h1::after {
+    content: ""; position: absolute; pointer-events: none; top: 16%; left: calc(100% + 12px);
+    width: clamp(43px, 7.5vw, 108px); height: .51em; border: 1px solid #b1afd1;
+    border-left-color: transparent; border-bottom-color: transparent; border-radius: 50%;
+    transform: rotate(-20deg);
+}
+.standalone-writing .standalone-page-heading h1::before {
+    content: "✦"; position: absolute; pointer-events: none;
+    top: 35%; left: calc(100% + clamp(43px, 6.3vw, 93px));
+    color: #d99342; font: 500 .34em/1 var(--font-editorial);
+}
 .editorial-page .standalone-writing .standalone-page-heading::before { content: none; }
-.editorial-page .standalone-writing .standalone-page-heading::after {
+.editorial-page .standalone-writing .standalone-page-heading::after,
+.editorial-page .note-page-header-image {
     content: ""; position: absolute; pointer-events: none; z-index: -1;
-    inset: 0 0 0 auto; width: 36%; height: auto;
+    inset: -5px 0 0 auto; width: 49%; height: auto;
     border: 0; border-radius: 0; box-shadow: none; transform: none;
-    background: linear-gradient(122deg, #e0edf9, #eee7f8 68%, #fff3db);
-    clip-path: polygon(19% 0, 100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(90deg, #fbf9f880, transparent 66%),
+        url("assets/art/kiora-ring-sky.jpg") right 100% / cover, #e4e9f9;
+    clip-path: polygon(23% 0, 100% 0, 100% 100%, 0 100%);
 }
-.editorial-page .standalone-writing .standalone-page-heading > span { margin: 0; }
+.editorial-page .note-page-header-image {
+    content: normal; height: calc(100% + 5px); object-fit: cover;
+    background: none; z-index: -1;
+}
+.editorial-page .standalone-writing .standalone-page-heading:has(.note-page-header-image:not([hidden]))::after {
+    background: linear-gradient(90deg, #fbf9f8a8, transparent 48%);
+    z-index: 0;
+}
+.editorial-page .standalone-writing .standalone-page-heading > span { position: relative; z-index: 1; margin: .23em 0 0; }
 .editorial-page .writing-magazine {
     margin-top: 9px;
     padding-block: 0 68px;
@@ -105,7 +127,7 @@ body.editorial-page[data-page="writing"] #writing :is(.writing-featured-footer, 
     background: none; box-shadow: none;
 }
 .editorial-page .writing-page-featured:has(> .writing-directory-cover:not(.is-missing)) {
-    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.47fr) minmax(0, 1fr);
     gap: clamp(14px, 3vw, 34px);
     padding-block-start: 5px;
 }
@@ -115,9 +137,16 @@ body.editorial-page[data-page="writing"] #writing :is(.writing-featured-footer, 
 .writing-directory-cover img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .writing-directory-cover.is-missing { display: none; }
 .writing-page-featured .writing-directory-cover {
-    aspect-ratio: 2.12;
+    aspect-ratio: 2.72;
     margin-top: 10px;
     clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%);
+}
+@media (min-width: 1000px) {
+    .editorial-page .standalone-writing {
+        width: min(1440px, calc(100% - 2 * var(--site-gutter)));
+        max-width: 1440px;
+    }
+    .editorial-page .standalone-writing .standalone-page-heading { padding-inline-start: clamp(12px, 2vw, 26px); }
 }
 .writing-page-featured .writing-directory-cover:focus-visible {
     clip-path: none;
@@ -156,15 +185,25 @@ body.editorial-page[data-page="writing"] #writing :is(.writing-featured-footer, 
 }
 .editorial-page .writing-flow-heading { align-items: center; margin-bottom: 7px; }
 .editorial-page .writing-page-list { border-top: 0; border-bottom: 1px solid var(--line); }
-.editorial-page .writing-flow-heading h2 { margin: 0; font-size: clamp(1.15rem, 2.4vw, 1.6rem); }
+.editorial-page .writing-flow-heading h2 { margin: 0; font-size: clamp(1rem, 1.8vw, 1.25rem); }
 .editorial-page .writing-flow-item {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, auto); gap: 6px 15px; align-items: start;
     padding: 10px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none;
 }
-.editorial-page .writing-flow-item:has(> .writing-directory-cover:not(.is-missing)) {
+.editorial-page .writing-flow-item:has(> :is(.writing-directory-cover:not(.is-missing), .writing-flow-placeholder)) {
     grid-template-columns: clamp(74px, 12vw, 136px) minmax(0, 1fr) minmax(92px, auto);
 }
 .writing-flow-item .writing-directory-cover { aspect-ratio: 1.73; }
+.writing-flow-placeholder {
+    min-width: 0; aspect-ratio: 2.1; position: relative; overflow: hidden;
+    background: var(--note-swatch, linear-gradient(140deg, #e2ebfa, #f3e9fa 65%, #ffeed9));
+}
+.writing-flow-placeholder::after {
+    position: absolute; content: ""; inset: 18% -8% 10% 16%;
+    border: 1px solid #8e9cbc80; border-radius: 50%; transform: rotate(-22deg);
+}
+.writing-flow-item[data-category="game_review"] { --note-swatch: linear-gradient(140deg, #d3e7f6, #f2eafa); }
+.writing-flow-item[data-category="essay"] { --note-swatch: linear-gradient(140deg, #eadcf4, #ffe6ce); }
 .writing-flow-copy { min-width: 0; overflow-wrap: anywhere; }
 .writing-flow-copy .writing-flow-tags { margin-top: 5px; }
 .writing-flow-copy .writing-related-game { margin: 2px 0 0; background: #eaf0fa; }
@@ -203,7 +242,7 @@ body.editorial-page[data-page="writing"] #writing :is(.writing-featured-footer, 
 .editorial-page .reader-shell {
     --flyleaf-gap: clamp(18px, 4.5vw, 60px);
     position: relative;
-    width: min(1200px, calc(100% - 2 * var(--site-gutter))); padding: 0 0 75px;
+    width: min(1360px, calc(100% - 2 * var(--site-gutter))); padding: 0 0 75px;
 }
 .editorial-page .reader-article {
     padding: 0 0 clamp(24px, 5vw, 58px); border: 0; border-radius: 0; box-shadow: none; background: var(--paper);
@@ -237,9 +276,9 @@ body.editorial-page[data-page="writing"] #writing :is(.writing-featured-footer, 
     transform: rotate(-22deg); z-index: 1;
 }
 .article-front-cover::after {
-    content: ""; position: absolute; pointer-events: none;
-    inset: 15% 78% auto auto; width: 6px; height: 6px;
-    border-radius: 50%; background: var(--peach-orange); z-index: 1;
+    content: "✦"; position: absolute; pointer-events: none;
+    inset: 14% 78% auto auto; color: #d38c3d; font-size: 1rem; line-height: 1;
+    z-index: 1;
 }
 .editorial-page .article-header h1 {
     margin: 8px 0; color: var(--ink-deep); font: 650 clamp(1.8rem, 3.7vw, 3.2rem)/1.25 var(--font-editorial);
@@ -279,6 +318,19 @@ body.editorial-page[data-page="writing"] #writing :is(.writing-featured-footer, 
     .article-flyleaf:has(.article-front-cover:not([hidden])) .article-header {
         padding-top: calc(52px + clamp(14px, 2.5vw, 35px));
     }
+}
+@media (min-width: 1100px) {
+    .editorial-page .reader-shell { width: min(1560px, calc(100% - 2 * var(--site-gutter))); }
+    .article-front-cover {
+        min-height: min(84dvh, 860px);
+        margin-inline: clamp(-115px, -8vw, -80px) calc(-1 * var(--site-gutter));
+    }
+    .editorial-page .article-front-cover .article-cover {
+        clip-path: polygon(30% 0, 100% 0, 100% 100%, 0 100%);
+    }
+    .article-front-cover::before { inset-inline: 0 62%; }
+    .article-front-cover::after { inset-inline-end: 73%; }
+    .editorial-page .article-opening { width: 91%; margin-inline: 0 auto; }
 }
 .editorial-page :is(.article-body, .write-preview) :is(h2, h3, h4) { color: var(--ink-deep); font-weight: 700; line-height: 1.5; }
 .editorial-page :is(.article-body, .write-preview) blockquote {
@@ -351,13 +403,21 @@ body.editorial-page :is(#write-title, #write-subtitle) { padding: 8px 10px; bord
 }
 .editorial-page .standalone-about .about-profile-lead::before {
     content: ""; position: absolute; pointer-events: none; inset: 0; z-index: -2;
-    background: radial-gradient(ellipse at 20% 45%, #e1edfa 0, #f1e9f8 40%, transparent 76%);
-    opacity: .65;
+    background: linear-gradient(90deg, #f7f5fa0d, #fbf9f578 60%, #f7f5fa22),
+        url("assets/art/kiora-note-lake.jpg") center 42% / cover, #e5eaff;
+}
+.profile-hero-image {
+    position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none;
+}
+.about-profile-lead:has(.profile-hero-image:not([hidden]))::after {
+    content: ""; position: absolute; pointer-events: none; z-index: -1;
+    inset: 0; background: linear-gradient(90deg, transparent, #fff9f497 45%, transparent 85%);
 }
 .editorial-page .standalone-about .about-profile-lead:has(.about-current-card[hidden]) { grid-template-columns: 1fr; }
 .editorial-page .standalone-about .profile-identity {
     position: relative; isolation: isolate;
-    grid-template-columns: clamp(92px, 16vw, 205px) minmax(0, 1fr);
+    grid-template-columns: clamp(92px, 17vw, 235px) minmax(0, 1fr);
     align-content: center; align-items: center;
     gap: clamp(12px, 3vw, 36px); color: var(--ink-deep);
     padding: clamp(15px, 3vw, 34px) 0 clamp(15px, 3vw, 34px) clamp(8px, 1.5vw, 18px);
@@ -365,8 +425,8 @@ body.editorial-page :is(#write-title, #write-subtitle) { padding: 8px 10px; bord
 }
 .standalone-about .profile-identity::before {
     content: ""; position: absolute; pointer-events: none; z-index: -1;
-    inset: 8% 28% 5% 0; background: linear-gradient(130deg, #dfedf9, #eee6f9 67%, transparent);
-    clip-path: polygon(0 0, 91% 0, 73% 100%, 0 100%);
+    inset: 0 -9% 0 18%;
+    background: radial-gradient(ellipse at 64% 50%, #fffaf4 13%, #faf7f2d9 40%, #faf8fa00 72%);
 }
 .editorial-page .standalone-about .profile-identity-copy h1 {
     margin: 0;
@@ -417,12 +477,37 @@ body.editorial-page :is(#write-title, #write-subtitle) { padding: 8px 10px; bord
 .about-current-cover img {
     width: 100%; height: clamp(105px, 15vw, 163px); display: block;
     object-fit: contain; object-position: right center;
+    transform: rotate(-7deg);
 }
 .about-current-copy, .standalone-about .about-profile-unit {
     min-width: 0; overflow-wrap: anywhere;
 }
 .editorial-page .standalone-about .about-current-card .profile-current-game-link > strong {
     color: var(--ink-deep); font-family: var(--font-editorial);
+}
+@media (min-width: 1000px) {
+    .editorial-page .standalone-about {
+        width: min(1680px, 100%); max-width: 1680px; padding-top: 0;
+    }
+    .editorial-page .standalone-about .about-profile-lead {
+        min-height: clamp(360px, 53dvh, 510px);
+        grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+        align-items: center; padding: clamp(16px, 2.5vw, 36px) 0 clamp(14px, 2.1vw, 30px) var(--site-gutter);
+    }
+    .editorial-page .standalone-about .about-profile-lead::before { inset: 0; }
+    .editorial-page .standalone-about .profile-identity {
+        grid-template-columns: clamp(205px, 26vw, 350px) minmax(0, 1fr);
+    }
+    .editorial-page .standalone-about .about-current-card {
+        min-height: 88%; padding: 20px clamp(16px, 2.2vw, 34px) 20px 28px;
+    }
+    .about-current-layout:has(.about-current-cover:not([hidden])) {
+        grid-template-columns: clamp(124px, 15vw, 215px) minmax(0, 1fr);
+    }
+    .about-current-cover img { height: clamp(175px, 31dvh, 282px); }
+    .editorial-page .standalone-about :is(.about-profile-details, #about-personal-notes) {
+        margin-inline: var(--site-gutter);
+    }
 }
 .editorial-page .standalone-about :is(.profile-sidebar-meta-heading > p, .profile-current-game-link > span, .profile-updated) { color: var(--ink-muted); }
 .editorial-page .standalone-about .profile-current-status {
@@ -599,14 +684,15 @@ body.editorial-page :is(#write-title, #write-subtitle) { padding: 8px 10px; bord
     .about-profile-details { grid-template-columns: minmax(0, 1fr); }
     .about-profile-aside { padding-inline-start: 0; border-inline-start: 0; }
     .editorial-page .writing-directory-tools { width: 100%; margin-top: 3px; }
-    .editorial-page .standalone-writing .standalone-page-heading::after { width: 25%; opacity: .58; }
+    .editorial-page .standalone-writing .standalone-page-heading::after,
+    .editorial-page .note-page-header-image { width: 32%; opacity: .61; }
     .editorial-page .writing-directory-tools label { flex: 1 1 160px; }
     .writing-directory-tools input { width: auto; flex: 1; }
     .editorial-page .writing-page-featured:has(> .writing-directory-cover:not(.is-missing)) { gap: 10px; }
     .writing-page-featured .writing-directory-cover { margin: 0; aspect-ratio: 1.95; }
     .editorial-page .writing-flow-item { grid-template-columns: minmax(0, 1fr); }
-    .editorial-page .writing-flow-item:has(> .writing-directory-cover:not(.is-missing)) { grid-template-columns: 76px minmax(0, 1fr); }
-    .editorial-page .writing-flow-item:has(> .writing-directory-cover:not(.is-missing)) .writing-flow-meta { grid-column: 2; }
+    .editorial-page .writing-flow-item:has(> :is(.writing-directory-cover:not(.is-missing), .writing-flow-placeholder)) { grid-template-columns: 76px minmax(0, 1fr); }
+    .editorial-page .writing-flow-item:has(> :is(.writing-directory-cover:not(.is-missing), .writing-flow-placeholder)) .writing-flow-meta { grid-column: 2; }
     .editorial-page .writing-flow-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; justify-content: start; }
     .editorial-page .writing-flow-meta .writing-flow-admin { max-width: none; }
     .editorial-page .article-header { padding: 17px 0; }

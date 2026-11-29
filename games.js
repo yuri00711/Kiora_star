@@ -17,6 +17,7 @@
         favorite: new Set(pageParams.getAll("favorite"))
     };
     let games = [];
+    let savedShowcase;
     let query = pageParams.get("q") || "";
     const sortSelect = document.getElementById("games-sort");
     const sortOptions = {
@@ -187,21 +188,17 @@
         return sortSelect.value ? matches.sort(sortOptions[sortSelect.value]) : matches;
     }
 
-    function createCover(game, compact = false) {
+    function createCover(game, compact = false, preferred) {
         const frame = document.createElement("div");
         frame.className = compact ? "game-index-cover" : "game-card-cover";
-        const url = window.yuriArticles.safeUrl(game.cover_url);
-        if (!url) {
-            frame.classList.add("no-cover");
-            frame.textContent = "✦";
-            return frame;
-        }
         const image = document.createElement("img");
-        image.src = url;
         image.alt = "";
         image.loading = "lazy";
-        image.addEventListener("error", () => { frame.classList.add("no-cover"); frame.replaceChildren("✦"); }, { once: true });
         frame.append(image);
+        window.KioraMedia.showImage(image, preferred, game.cover_url, () => {
+            frame.classList.add("no-cover");
+            frame.replaceChildren("✦");
+        });
         return frame;
     }
 
@@ -269,20 +266,28 @@
     }
 
     function renderShowcase() {
-        const withCover = games.filter((game) => window.yuriArticles.safeUrl(game.cover_url));
-        const withoutCover = games.filter((game) => !window.yuriArticles.safeUrl(game.cover_url));
-        const picks = [...withCover, ...withoutCover].slice(0, 3);
-        showcase.replaceChildren(...picks.map((game) => {
+        const picks = window.KioraPageMedia.showcaseEntries(games, savedShowcase);
+        showcase.replaceChildren(...picks.map(({ game, image }) => {
             const link = document.createElement("a");
             link.href = `game.html?id=${encodeURIComponent(game.id)}`;
             link.className = "games-showcase-entry";
             link.addEventListener("click", () => navigation?.capture({ label: "Games Archive" }));
-            const frame = createCover(game);
+            const frame = createCover(game, false, image);
             frame.querySelector("img")?.removeAttribute("loading");
             const title = document.createElement("span");
-            title.className = "games-showcase-title";
+            title.className = "games-showcase-name";
             title.textContent = game.title || "タイトル未設定";
-            link.append(frame, title);
+            const caption = document.createElement("span");
+            caption.className = "games-showcase-caption";
+            caption.append(title);
+            const details = gameTags(game).slice(0, 2).join(" · ") || gamePlatforms(game).join(" · ");
+            if (details) {
+                const meta = document.createElement("span");
+                meta.className = "games-showcase-meta";
+                meta.textContent = details;
+                caption.append(meta);
+            }
+            link.append(frame, caption);
             return link;
         }));
         showcase.hidden = !picks.length;
@@ -377,6 +382,15 @@
     }
     games = data || [];
     renderShowcase();
+    window.KioraPageMedia.mount({
+        db, button: document.getElementById("games-page-media-button"),
+        image: document.getElementById("games-page-header-image"),
+        games: () => games,
+        onShowcase(entries) {
+            savedShowcase = entries;
+            renderShowcase();
+        }
+    });
     setQuery(query);
     renderFilterSets();
     syncFilters();

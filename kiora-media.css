@@ -1,0 +1,76 @@
+.media-picker {
+    display: grid;
+    grid-template-columns: minmax(96px, .42fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 15px;
+    padding: 12px 0;
+    border-block-end: 1px solid var(--line);
+    color: var(--ink-deep);
+}
+.media-picker[hidden], .media-picker [hidden] { display: none !important; }
+.media-picker-preview {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    aspect-ratio: 1.8;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(140deg, var(--blue-soft), #f2e9fb);
+    color: var(--ink-muted);
+    font: 550 .8rem/1.4 var(--font-body);
+}
+.media-picker-portrait .media-picker-preview { aspect-ratio: 3 / 4; max-height: 230px; }
+.media-picker-preview img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.media-picker-controls { display: grid; align-content: start; min-width: 0; gap: 7px; }
+.media-picker-controls strong { font: 650 1.05rem/1.4 var(--font-editorial); }
+.media-picker-controls small, .media-picker-controls p { color: var(--ink-muted); font: 500 .8rem/1.45 var(--font-body); }
+.media-picker-controls p { margin: 0; overflow-wrap: anywhere; }
+.media-picker-controls p:empty { display: none; }
+.media-picker-controls p.error { color: #8b324f; }
+.media-picker-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.media-picker-actions button, .media-picker-file span {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 5px 9px;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--paper);
+    color: var(--ink-deep); font: 550 .83rem/1.4 var(--font-body); cursor: pointer;
+}
+.media-picker-file { position: relative; }
+.media-picker-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.media-picker-file span { background: #e3eefb; }
+.media-picker-file:focus-within span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.media-picker-file:has(input:disabled) span { opacity: .55; cursor: wait; }
+.media-picker-controls label { min-width: 0; }
+.media-picker-controls input[type="url"] { width: 100%; }
+
+.page-image-dialog {
+    width: min(705px, calc(100% - 32px)); max-height: min(86dvh, 880px);
+    padding: 0; border: 1px solid var(--line); border-radius: 5px;
+    background: var(--paper); color: var(--ink-deep); overflow: hidden;
+}
+.page-image-dialog [hidden] { display: none !important; }
+.page-image-dialog::backdrop { background: #22365365; }
+.page-image-dialog form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: min(86dvh, 880px); }
+.page-image-dialog :is(header, footer) {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    padding: 10px clamp(12px, 3vw, 21px); background: #edf3fa;
+}
+.page-image-dialog footer { justify-content: end; }
+.page-image-dialog h2 { margin: 0; font: 650 1.2rem/1.4 var(--font-editorial); }
+.page-image-dialog :is(button, input[type="url"], select) {
+    min-height: 44px; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 3px;
+    background: var(--paper); color: var(--ink-deep); font: 550 .87rem/1.4 var(--font-body);
+}
+.page-image-dialog header button { min-width: 44px; }
+.page-image-dialog button[type="submit"] { background: #dbe9fa; }
+.page-image-fields { min-width: 0; padding: 0 clamp(12px, 3vw, 21px) 9px; overflow-y: auto; }
+.showcase-image-field { padding-block: 12px 0; }
+.showcase-image-field > label { display: grid; gap: 4px; }
+.page-image-status { min-height: 1.3em; font: 550 .84rem/1.35 var(--font-body); }
+.page-image-admin:not([hidden]) {
+    min-height: 44px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 4px;
+    color: var(--ink-deep); background: var(--paper); font: 550 .8rem var(--font-body);
+}
+@media (max-width: 520px) {
+    .media-picker { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .media-picker-preview { max-width: min(260px, 100%); width: 100%; }
+    .media-picker-portrait .media-picker-preview { max-width: min(136px, 100%); }
+}

@@ -14,7 +14,8 @@
     <link rel="stylesheet" href="about-refined.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
-    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-9">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-12">
+    <link rel="stylesheet" href="kiora-media.css?v=20261129-12">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
@@ -56,6 +57,7 @@
 
         <div id="profile-content" class="profile-content about-profile-content hidden">
             <div class="about-profile-lead">
+                <img id="profile-hero-image" class="profile-hero-image" alt="" hidden>
                 <section class="profile-identity" aria-labelledby="profile-display-name">
                     <div class="profile-identity-portrait-wrap" aria-hidden="true">
                         <div class="profile-identity-portrait">
@@ -168,8 +170,9 @@
             <form id="profile-form">
                 <label>呼び名<input id="profile-edit-nickname" type="text"></label>
                 <label>ひとこと<input id="profile-edit-tagline" type="text"></label>
-                <label>アイコン画像URL<input id="profile-edit-avatar" type="url" placeholder="https://..."></label>
-                <label>アイコン画像をアップロード<input id="profile-edit-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="format-help">JPG / PNG / WEBP / GIF、最大 5MB。</small></label>
+                <section id="profile-avatar-editor"></section>
+                <section id="profile-hero-editor"></section>
+                <section id="profile-current-image-editor"></section>
                 <label>短い自己紹介<textarea id="profile-edit-summary" rows="3"></textarea></label>
                 <label>わたしについて<textarea id="profile-edit-about" rows="9"></textarea></label>
                 <label>自由帳のタイトル<input id="profile-edit-free-title" type="text"></label>
@@ -253,7 +256,8 @@
     <script src="navigation-state.js?v=20261109-3"></script>
     <script src="script.js?v=20261128-5"></script>
     <script src="article-common.js?v=20261129-7"></script>
-    <script src="cms.js?v=20261129-9"></script>
+    <script src="kiora-media.js?v=20261129-12"></script>
+    <script src="cms.js?v=20261129-12"></script>
     <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>

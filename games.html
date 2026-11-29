@@ -14,7 +14,8 @@
     <link rel="stylesheet" href="games-editor.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
-    <link rel="stylesheet" href="games-catalogue.css?v=20261129-9">
+    <link rel="stylesheet" href="games-catalogue.css?v=20261129-13">
+    <link rel="stylesheet" href="kiora-media.css?v=20261129-12">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
@@ -47,6 +48,7 @@
     </header>
 
     <header class="games-header">
+        <img id="games-page-header-image" class="games-page-header-image" alt="" hidden>
         <div class="games-heading-copy">
             <h1>ゲーム</h1>
             <span>好きだった物語を静かに並べた記録。</span>
@@ -55,22 +57,22 @@
             <a href="tier-board.html">ティア表 →</a>
             <a href="sale.html">セール →</a>
             <span id="games-admin-actions"></span>
+            <button id="games-page-media-button" class="page-image-admin" type="button" hidden>見出し・展示を編集</button>
         </nav>
     </header>
 
     <div id="games-showcase" class="games-showcase" role="group" aria-label="ゲームの表紙" hidden></div>
 
     <main class="games-layout">
-        <aside class="games-index" aria-label="Game filters">
-            <div class="filter-section search-section">
-                <label for="games-search">さがす</label>
-                <div class="search-line"><input id="games-search" type="search" autocomplete="off" placeholder="タイトル / タグ"><span>⌕</span></div>
-            </div>
-            <div id="desktop-filters"></div>
-            <button id="desktop-clear" class="clear-filters" type="button" hidden>選択をクリア</button>
-        </aside>
-
-        <section class="games-content" aria-labelledby="games-result-heading">
+        <div class="games-control-band">
+            <aside class="games-index" aria-label="ゲームの絞り込み">
+                <div class="filter-section search-section">
+                    <label for="games-search">さがす</label>
+                    <div class="search-line"><input id="games-search" type="search" autocomplete="off" placeholder="タイトル / タグ"><span>⌕</span></div>
+                </div>
+                <div id="desktop-filters"></div>
+                <button id="desktop-clear" class="clear-filters" type="button" hidden>選択をクリア</button>
+            </aside>
             <div class="mobile-toolbar">
                 <label class="mobile-search" for="games-search-mobile"><span>さがす</span><input id="games-search-mobile" type="search" autocomplete="off" placeholder="タイトルやタグ"></label>
                 <button id="open-filters" type="button" aria-controls="filter-sheet" aria-expanded="false">絞り込み <span id="mobile-filter-count"></span></button>
@@ -84,6 +86,8 @@
                 <label class="catalogue-sort" for="games-sort">並び順 <select id="games-sort"><option value="">記録順</option><option value="title">タイトル順</option><option value="rating">評価の高い順</option><option value="played">最近プレイした順</option></select></label>
                 <p id="games-count" aria-live="polite"></p>
             </div>
+        </div>
+        <section class="games-content" aria-labelledby="games-result-heading">
             <div id="active-filters" class="active-filters" hidden></div>
             <p id="games-status" class="games-status" role="status">アーカイブを開いています…</p>
             <div id="games-list" class="games-grid" hidden></div>
@@ -403,7 +407,9 @@
     <script src="article-common.js?v=20260916-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
     <script src="script.js?v=20261128-5"></script>
-    <script src="games.js?v=20261129-9"></script>
+    <script src="kiora-media.js?v=20261129-12"></script>
+    <script src="kiora-page-media.js?v=20261129-12"></script>
+    <script src="games.js?v=20261129-12"></script>
     <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>

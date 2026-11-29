@@ -60,12 +60,18 @@
         const nextPage = pageNumber(page, articlePages.length);
         currentPage = nextPage;
         articleBody.innerHTML = articlePages[nextPage - 1].html;
-        const firstBlock = articleBody.firstElementChild;
-        const showOpening = nextPage === 1 && !coverFrame.hidden &&
-            firstBlock?.localName === "p" && firstBlock.textContent.trim().length > 0 &&
-            firstBlock.textContent.trim().length <= 500 && !firstBlock.querySelector("img");
-        opening.replaceChildren(...(showOpening ? [firstBlock] : []));
-        opening.hidden = !showOpening;
+        const openingBlocks = [];
+        if (nextPage === 1 && !coverFrame.hidden) {
+            let length = 0;
+            for (const block of Array.from(articleBody.children).slice(0, 3)) {
+                const characters = block.textContent.trim().length;
+                if (block.localName !== "p" || !characters || length + characters > 500 || block.querySelector("img")) break;
+                openingBlocks.push(block);
+                length += characters;
+            }
+        }
+        opening.replaceChildren(...openingBlocks);
+        opening.hidden = !openingBlocks.length;
         sessionStorage.setItem(pageStorageKey, String(nextPage));
         sessionStorage.setItem("kiora:reading-position", JSON.stringify({ articleId: String(id), page: nextPage }));
         updateReadingInfo(nextPage);
@@ -235,14 +241,19 @@
 
     const cover = document.getElementById("article-cover");
     const coverUrl = common.safeUrl(writing.cover_url);
-    if (coverUrl) {
-        cover.addEventListener("error", () => {
+    const readingArtUrl = common.safeUrl(writing.reading_art_url) || coverUrl;
+    if (readingArtUrl) {
+        cover.onerror = () => {
+            if (coverUrl && cover.src !== coverUrl) {
+                cover.src = coverUrl;
+                return;
+            }
             coverFrame.hidden = true;
             articleBody.prepend(...opening.childNodes);
             opening.hidden = true;
-        }, { once: true });
+        };
         coverFrame.hidden = false;
-        cover.src = coverUrl;
+        cover.src = readingArtUrl;
     }
 
     if (writing.game_id) {
