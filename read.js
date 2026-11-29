@@ -11,6 +11,8 @@
     const status = document.getElementById("reader-status");
     const articleElement = document.getElementById("reader-article");
     const articleBody = document.getElementById("article-body");
+    const opening = document.getElementById("article-opening");
+    const coverFrame = document.querySelector(".article-front-cover");
     const readingInfo = document.getElementById("article-reading-info");
     const pagePager = document.getElementById("article-page-pager");
     const previousPageButton = document.getElementById("previous-page");
@@ -58,6 +60,12 @@
         const nextPage = pageNumber(page, articlePages.length);
         currentPage = nextPage;
         articleBody.innerHTML = articlePages[nextPage - 1].html;
+        const firstBlock = articleBody.firstElementChild;
+        const showOpening = nextPage === 1 && !coverFrame.hidden &&
+            firstBlock?.localName === "p" && firstBlock.textContent.trim().length > 0 &&
+            firstBlock.textContent.trim().length <= 500 && !firstBlock.querySelector("img");
+        opening.replaceChildren(...(showOpening ? [firstBlock] : []));
+        opening.hidden = !showOpening;
         sessionStorage.setItem(pageStorageKey, String(nextPage));
         sessionStorage.setItem("kiora:reading-position", JSON.stringify({ articleId: String(id), page: nextPage }));
         updateReadingInfo(nextPage);
@@ -74,7 +82,7 @@
 
         if (options.historyMode) updatePageUrl(nextPage, options.historyMode);
         if (options.scroll) {
-            requestAnimationFrame(() => articleBody.scrollIntoView({
+            requestAnimationFrame(() => (opening.hidden ? articleBody : opening).scrollIntoView({
                 behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
                 block: "start"
             }));
@@ -228,10 +236,13 @@
     const cover = document.getElementById("article-cover");
     const coverUrl = common.safeUrl(writing.cover_url);
     if (coverUrl) {
-        cover.addEventListener("error", () => { cover.hidden = true; }, { once: true });
+        cover.addEventListener("error", () => {
+            coverFrame.hidden = true;
+            articleBody.prepend(...opening.childNodes);
+            opening.hidden = true;
+        }, { once: true });
+        coverFrame.hidden = false;
         cover.src = coverUrl;
-        cover.alt = writing.title;
-        cover.hidden = false;
     }
 
     if (writing.game_id) {

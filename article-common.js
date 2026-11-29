@@ -33,6 +33,12 @@
         }
     }
 
+    function isHomeWriting(writing, now = Date.now()) {
+        if (!writing?.is_public || !Object.hasOwn(categories, writing.category)) return false;
+        const published = Date.parse(writing.published_at || "");
+        return Number.isFinite(published) && published <= now;
+    }
+
     function inlineMarkdown(value) {
         const code = [];
         let text = escapeHtml(value).replace(/`([^`]+)`/g, (_match, content) => {
@@ -334,6 +340,7 @@
         formatList,
         normalizeStoreLinks,
         getClient,
+        isHomeWriting,
         markdownToHtml,
         paginateRenderedBlocks,
         plainText,

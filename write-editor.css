@@ -181,3 +181,45 @@ body[data-page="writing"] .write-delete { margin-right: auto; min-height: 44px; 
   body[data-page="writing"] .write-actions { position: static; margin: 18px 0 0; padding: 12px 0 0; }
   body[data-page="writing"] .write-save { width: 100%; }
 }
+.write-cover-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 14px 22px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    background: linear-gradient(120deg, var(--blue-soft), var(--paper) 70%);
+}
+.write-cover-preview {
+    position: relative;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    aspect-ratio: 1.9;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink-muted);
+    font-size: .82rem;
+    overflow: hidden;
+}
+.write-cover-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.write-cover-controls { display: grid; gap: 7px; min-width: 0; align-content: start; }
+.write-cover-controls h2 { margin: 0; color: var(--ink-deep); font: 600 1.1rem/1.4 var(--font-editorial); }
+.write-cover-controls small, .write-publish-settings small { color: var(--ink-muted); font-size: .78rem; line-height: 1.5; }
+.write-cover-actions, .write-publish-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.write-cover-actions button {
+    min-height: var(--tap-size); padding: 5px 10px;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--paper);
+    color: var(--ink-deep); font: 550 .84rem/1.5 var(--font-body); cursor: pointer;
+}
+.write-cover-actions .write-upload-field:focus-within .write-file-button,
+.write-cover-actions button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.write-cover-controls .write-message, .write-cover-controls .write-file-name { margin: 0; overflow-wrap: anywhere; }
+.write-cover-controls .write-message:empty { display: none; }
+.write-cover-editor [hidden] { display: none !important; }
+.write-publish-settings { margin-block: 12px; }
+.write-publish-settings .write-check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.write-publish-settings small { flex-basis: 100%; }
+@media (max-width: 580px) {
+    .write-cover-editor { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+}

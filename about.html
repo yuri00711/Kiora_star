@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="about-refined.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
-    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-6">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-9">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
@@ -46,24 +46,17 @@
         </nav>
     </header>
     <main class="standalone-page standalone-about">
-        <header class="standalone-page-heading">
-            <p>KIORA.SPACE / わたしのこと</p>
-            <h1>わたしのこと</h1>
-            <span>好きなもののかけらでできた、わたしの記録。</span>
-        </header>
 <section
         class="content-section about-section"
         id="about"
     >
 
 
-        <div class="about-profile-tools"><span class="profile-admin-controls" data-profile-admin-controls></span></div>
-
         <div id="profile-status" class="cms-status" role="status">プロフィールを読み込んでいます…</div>
 
         <div id="profile-content" class="profile-content about-profile-content hidden">
             <div class="about-profile-lead">
-                <section class="profile-identity" aria-label="Profile identity">
+                <section class="profile-identity" aria-labelledby="profile-display-name">
                     <div class="profile-identity-portrait-wrap" aria-hidden="true">
                         <div class="profile-identity-portrait">
                             <img id="profile-display-avatar" alt="" loading="lazy" hidden>
@@ -72,11 +65,12 @@
                         <i class="profile-identity-orbit-star">✧</i>
                     </div>
                     <div class="profile-identity-copy">
-                        <p class="profile-identity-kicker">KIORA.SPACE</p>
-                        <h3 id="profile-display-name"></h3>
+                        <p class="profile-identity-kicker">わたしのこと</p>
+                        <h1 id="profile-display-name"></h1>
                         <p id="profile-display-tagline" class="profile-identity-tagline"></p>
                         <div id="profile-display-summary" class="profile-identity-summary"></div>
                         <div id="profile-display-about" class="profile-identity-about"></div>
+                        <div class="about-profile-tools"><span class="profile-admin-controls" data-profile-admin-controls></span></div>
                     </div>
                 </section>
 
@@ -86,20 +80,22 @@
                             <p id="currently-playing-title">いま遊んでいる</p>
                             <span data-admin-slot="edit-currently-playing"></span>
                         </div>
-                        <a id="profile-current-game-link" class="profile-current-game-link" href="games.html"><strong id="profile-current-game">—</strong><span>ゲームを開く →</span></a>
-                        <span id="profile-current-subtitle" class="profile-current-subtitle" hidden></span>
-                        <span id="profile-current-status" class="profile-current-status" hidden></span>
-                        <p id="profile-current-note" class="profile-current-note" hidden></p>
-                    </div>
-                    <div class="profile-sidebar-meta-row">
-                        <p>タグ / キーワード</p>
-                        <div id="profile-sidebar-tags" class="soft-tags"></div>
+                        <div class="about-current-layout">
+                            <a id="profile-current-cover-link" class="about-current-cover" href="games.html" hidden><img alt=""></a>
+                            <div class="about-current-copy">
+                                <a id="profile-current-game-link" class="profile-current-game-link" href="games.html"><strong id="profile-current-game">—</strong><span>ゲームを開く →</span></a>
+                                <span id="profile-current-subtitle" class="profile-current-subtitle" hidden></span>
+                                <span id="profile-current-status" class="profile-current-status" hidden></span>
+                                <p id="profile-current-note" class="profile-current-note" hidden></p>
+                            </div>
+                        </div>
                     </div>
                     <time id="profile-updated" class="profile-updated"></time>
                 </section>
             </div>
 
-            <section id="about-collections" class="about-profile-band about-collections-grid" data-profile-row>
+            <div class="about-profile-details">
+                <section id="about-collections" class="about-profile-band about-collections-grid" data-profile-row>
                     <section class="about-profile-unit" data-profile-optional="fandoms">
                         <div class="profile-block-heading">
                             <div><p>好きな作品</p></div>
@@ -115,22 +111,29 @@
                         </div>
                         <div id="profile-favorites" class="favorite-grid"></div>
                     </section>
-            </section>
-
-            <section id="about-play-style" class="about-profile-band" data-profile-row>
-                <section class="about-profile-unit otome-profile-block" data-profile-optional="otome">
-                    <div class="profile-block-heading">
-                        <div><p>乙女ゲームの好み</p></div>
-                        <span data-admin-slot="edit-otome"></span>
-                    </div>
-                    <div id="otome-axes" class="otome-axes"></div>
-                    <div class="otome-tag-groups">
-                        <div><p>プレイスタイル</p><div id="otome-play-styles" class="soft-tags"></div></div>
-                        <div><p>好きな要素</p><div id="otome-favorite-elements" class="soft-tags"></div></div>
-                        <div><p>苦手な要素</p><div id="otome-not-my-type" class="soft-tags muted-tags"></div></div>
-                    </div>
                 </section>
-            </section>
+
+                <div class="about-profile-aside">
+                    <section id="about-tags" class="about-profile-unit" hidden>
+                        <div class="profile-block-heading"><div><p>タグ / キーワード</p></div></div>
+                        <div id="profile-sidebar-tags" class="soft-tags"></div>
+                    </section>
+                    <section id="about-play-style" class="about-profile-band" data-profile-row>
+                        <section class="about-profile-unit otome-profile-block" data-profile-optional="otome">
+                            <div class="profile-block-heading">
+                                <div><p>乙女ゲームの好み</p></div>
+                                <span data-admin-slot="edit-otome"></span>
+                            </div>
+                            <div id="otome-axes" class="otome-axes"></div>
+                            <div class="otome-tag-groups">
+                                <div><p>プレイスタイル</p><div id="otome-play-styles" class="soft-tags"></div></div>
+                                <div><p>好きな要素</p><div id="otome-favorite-elements" class="soft-tags"></div></div>
+                                <div><p>苦手な要素</p><div id="otome-not-my-type" class="soft-tags muted-tags"></div></div>
+                            </div>
+                        </section>
+                    </section>
+                </div>
+            </div>
 
             <section id="about-personal-notes" class="about-profile-band about-notes-grid" data-profile-row>
                     <section class="about-profile-unit" data-profile-optional="boundaries">
@@ -249,7 +252,8 @@
     <script src="auth.js?v=20261128-5"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
     <script src="script.js?v=20261128-5"></script>
-    <script src="cms.js?v=20261129-6"></script>
+    <script src="article-common.js?v=20261129-7"></script>
+    <script src="cms.js?v=20261129-9"></script>
     <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>

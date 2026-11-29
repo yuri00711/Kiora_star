@@ -9,6 +9,7 @@
 
     const db = bridge.supabaseClient;
     const auth = window.KioraAuth;
+    const articles = window.yuriArticles;
     const categoryLabels = {
         game_review: "ゲーム感想",
         essay: "随筆",
@@ -638,6 +639,10 @@
         const avatarUrl = safeUrl(state.profile.avatar_url);
         if (avatar) {
             avatar.hidden = !avatarUrl;
+            avatar.onerror = () => {
+                avatar.hidden = true;
+                if (placeholder) placeholder.hidden = false;
+            };
             if (avatarUrl) {
                 avatar.src = avatarUrl;
                 avatar.alt = state.profile.nickname ? `${state.profile.nickname} avatar` : "Profile avatar";
@@ -678,6 +683,8 @@
             ? (Array.isArray(current.tags) ? current.tags : [])
             : legacyTags;
         renderTags("profile-sidebar-tags", tags, false);
+        const tagSection = byId("about-tags");
+        if (tagSection) tagSection.hidden = !tags.length;
 
         renderUpdatedDate();
         renderCurrentGame(bridge.games || []);
@@ -712,6 +719,7 @@
         const hasCurrentGame = Boolean(setting.title || linked?.title);
         const current = byId("profile-current-game");
         const currentLink = byId("profile-current-game-link");
+        const coverLink = byId("profile-current-cover-link");
         const subtitle = byId("profile-current-subtitle");
         const status = byId("profile-current-status");
         const note = byId("profile-current-note");
@@ -722,6 +730,18 @@
             currentLink.href = targetGame?.id ? `game.html?id=${encodeURIComponent(targetGame.id)}` : "games.html";
             currentLink.classList.toggle("is-linked", Boolean(targetGame?.id));
             currentLink.onclick = () => window.KioraNavigation?.capture({ label: "About" });
+        }
+        if (coverLink) {
+            const cover = safeUrl(linked?.cover_url);
+            const image = coverLink.querySelector("img");
+            coverLink.hidden = !cover;
+            coverLink.href = currentLink.href;
+            coverLink.setAttribute("aria-label", `${current.textContent}のゲーム記録を開く`);
+            coverLink.onclick = currentLink.onclick;
+            image.onerror = () => { coverLink.hidden = true; };
+            if (cover && image.getAttribute("src") !== cover) image.src = cover;
+            else if (!cover) image.removeAttribute("src");
+            else if (image.complete && !image.naturalWidth) coverLink.hidden = true;
         }
         if (subtitle) {
             subtitle.textContent = setting.subtitle || "";
@@ -1243,6 +1263,13 @@
         return button;
     }
 
+    function writingPinAction(writing) {
+        const button = writingAction(writing.is_pinned ? "ホームの固定を外す" : "ホームに固定", "pin", writing.id);
+        button.disabled = !writing.is_pinned && !articles.isHomeWriting(writing);
+        if (button.disabled) button.title = "公開済みのノートを固定できます";
+        return button;
+    }
+
     function writingDate(writing) {
         return formatCompactDate(writing.published_at || writing.created_at || writing.updated_at);
     }
@@ -1263,6 +1290,12 @@
 
     function featuredWriting(items) {
         return items.find((item) => item.is_pinned) || items[0] || null;
+    }
+
+    function latestPublicWritings(items) {
+        const now = Date.now();
+        return items.filter((item) => articles.isHomeWriting(item, now))
+            .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
     }
 
     const defaultNoteCover = "assets/art/kiora-note-lake.jpg";
@@ -1289,15 +1322,16 @@
 
     function writingCoverLink(writing, featured = false) {
         const cover = safeUrl(writing.cover_url);
-        if (!cover && !featured) return null;
+        if (!cover) return null;
         const link = create("a", "writing-directory-cover");
         link.href = readingHref(writing);
         link.setAttribute("aria-label", `${writing.title || "ノート"}を読む`);
+        link.addEventListener("click", () => window.KioraNavigation?.capture({ label: "ノート" }));
         const image = create("img");
         image.alt = "";
         image.loading = featured ? "eager" : "lazy";
         link.append(image);
-        setWritingCover(image, cover, featured ? defaultNoteCover : null);
+        setWritingCover(image, cover);
         return link;
     }
 
@@ -1340,7 +1374,7 @@
         const image = cover?.querySelector("img");
         featuredHost.replaceChildren();
         recentHost.replaceChildren();
-        const items = state.writings.filter((item) => isAdmin() || item.is_public);
+        const items = latestPublicWritings(state.writings);
         const featured = featuredWriting(items);
         if (cover && image) {
             const coverUrl = safeUrl(featured?.cover_url);
@@ -1393,7 +1427,7 @@
             return !needle || [item.title, item.subtitle, item.excerpt, ...(item.tags || [])]
                 .join(" ").normalize("NFKC").toLowerCase().includes(needle);
         });
-        const featured = needle ? null : featuredWriting(items);
+        const featured = needle ? null : featuredWriting(latestPublicWritings(items));
         featuredHost.replaceChildren();
         featuredHost.hidden = !featured && Boolean(items.length);
         list.replaceChildren();
@@ -1424,23 +1458,29 @@
         }
         if (featured) {
             const featuredCopy = create("div", "writing-featured-copy");
-            featuredHost.append(writingCoverLink(featured, true), featuredCopy);
+            const coverLink = writingCoverLink(featured, true);
+            if (coverLink) featuredHost.append(coverLink);
+            featuredHost.append(featuredCopy);
             featuredCopy.append(create("p", "writing-featured-label", `${featured.is_pinned ? "固定したノート / " : ""}${categoryLabels[featured.category] || "ノート"}`));
             const featuredGame = relatedGameLink(featured);
             if (featuredGame) featuredCopy.append(featuredGame);
             const heading = create("h2");
             const title = create("a", "writing-directory-title", featured.title || "タイトル未設定");
             title.href = readingHref(featured);
+            title.addEventListener("click", () => window.KioraNavigation?.capture({ label: "ノート" }));
             heading.append(title);
             featuredCopy.append(heading);
             if (!featured.is_public) featuredCopy.append(create("span", "writing-draft", "非公開"));
             if (featured.subtitle) featuredCopy.append(create("p", "writing-featured-subtitle", featured.subtitle));
             if (featured.excerpt) featuredCopy.append(create("p", "writing-featured-excerpt", featured.excerpt));
             const featuredFooter = create("div", "writing-featured-footer");
-            featuredFooter.append(create("time", "", writingDate(featured)), writingAction("読む →", "read", featured.id));
+            const readLink = create("a", "writing-featured-read", "読む →");
+            readLink.href = title.href;
+            readLink.addEventListener("click", () => window.KioraNavigation?.capture({ label: "ノート" }));
+            featuredFooter.append(create("time", "", writingDate(featured)), readLink);
             if (isAdmin()) {
                 const actions = create("div", "writing-flow-admin");
-                actions.append(writingAction("編集", "edit", featured.id), writingAction(featured.is_pinned ? "固定を外す" : "固定する", "pin", featured.id));
+                actions.append(writingAction("編集", "edit", featured.id), writingPinAction(featured));
                 if (isOwner()) actions.append(writingAction("削除", "delete", featured.id));
                 featuredFooter.append(actions);
             }
@@ -1450,32 +1490,31 @@
         items.filter((item) => String(item.id) !== String(featured?.id)).forEach((writing) => {
             const row = create("article", "writing-flow-item");
             const coverLink = writingCoverLink(writing);
-            if (coverLink) {
-                row.classList.add("has-cover");
-                row.append(coverLink);
-            }
+            if (coverLink) row.append(coverLink);
             const copy = create("div", "writing-flow-copy");
-            copy.append(create("p", "writing-flow-index", categoryLabels[writing.category] || "ノート"));
-            const relatedGame = relatedGameLink(writing);
-            if (relatedGame) copy.append(relatedGame);
             const heading = create("h3");
             const title = create("a", "writing-directory-title", writing.title || "タイトル未設定");
             title.href = readingHref(writing);
+            title.addEventListener("click", () => window.KioraNavigation?.capture({ label: "ノート" }));
             heading.append(title);
             copy.append(heading);
             if (!writing.is_public) copy.append(create("span", "writing-draft", "非公開"));
             if (writing.subtitle) copy.append(create("p", "writing-flow-subtitle", writing.subtitle));
             if (writing.excerpt) copy.append(create("p", "writing-flow-excerpt", writing.excerpt));
+            const relatedGame = relatedGameLink(writing);
+            if (relatedGame) copy.append(relatedGame);
             if (writing.tags?.length) {
                 const tags = create("div", "writing-flow-tags");
                 writing.tags.forEach((tag) => tags.append(create("span", "", `#${tag}`)));
                 copy.append(tags);
             }
             const meta = create("div", "writing-flow-meta");
-            meta.append(create("time", "", writingDate(writing)), writingAction("読む →", "read", writing.id));
+            const info = create("div", "writing-flow-details");
+            info.append(create("time", "", writingDate(writing)), create("span", "writing-flow-index", categoryLabels[writing.category] || "ノート"));
+            meta.append(info);
             if (isAdmin()) {
                 const actions = create("div", "writing-flow-admin");
-                actions.append(writingAction("編集", "edit", writing.id), writingAction(writing.is_pinned ? "固定を外す" : "固定する", "pin", writing.id));
+                actions.append(writingAction("編集", "edit", writing.id), writingPinAction(writing));
                 if (isOwner()) actions.append(writingAction("削除", "delete", writing.id));
                 meta.append(actions);
             }
@@ -1524,7 +1563,7 @@
         footer.append(read);
         if (isAdmin()) {
             const actions = create("div", "writing-admin-actions");
-            actions.append(writingAction("編集", "edit", writing.id), writingAction(writing.is_pinned ? "固定を外す" : "固定する", "pin", writing.id));
+            actions.append(writingAction("編集", "edit", writing.id), writingPinAction(writing));
             if (isOwner()) actions.append(writingAction("削除", "delete", writing.id));
             footer.append(actions);
         }
@@ -1693,13 +1732,19 @@
         if (action.dataset.writingAction === "edit") return openWritingEditor(writing.category, writing);
         if (action.dataset.writingAction === "delete" && isOwner()) return deleteWriting(writing);
         if (action.dataset.writingAction === "pin" && isAdmin()) {
-            const { error } = await bridge.write(
-                "writing_pin",
-                { id: writing.id, is_pinned: !writing.is_pinned },
-                () => db.from("writings").update({ is_pinned: !writing.is_pinned }).eq("id", writing.id)
-            );
-            if (error) window.KioraUi.notify("固定表示を変更できませんでした。");
-            else await refreshAtSameScroll(loadWritings);
+            if (action.disabled || (!writing.is_pinned && !articles.isHomeWriting(writing))) return;
+            action.disabled = true;
+            try {
+                const is_pinned = !writing.is_pinned;
+                const { error } = await bridge.write("writing_pin", { id: writing.id, is_pinned },
+                    () => db.rpc("save_writing", { p_id: writing.id, p_changes: { is_pinned } }).single());
+                if (error) throw error;
+                await refreshAtSameScroll(loadWritings);
+            } catch (_) {
+                window.KioraUi.notify("ホームの固定表示を変更できませんでした。");
+            } finally {
+                action.disabled = false;
+            }
         }
     });
 

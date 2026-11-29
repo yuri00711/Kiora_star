@@ -7,52 +7,74 @@
     <title>よみもの · Kiora</title>
     <link rel="stylesheet" href="theme.css?v=20261128-1">
     <link rel="stylesheet" href="read.css?v=20261108-1">
+    <link rel="stylesheet" href="site-nav.css?v=20260915-1">
     <link rel="stylesheet" href="kiora-pop.css?v=20261128-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
-    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-6">
+    <link rel="stylesheet" href="kiora-editorial.css?v=20261129-9">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
 </head>
 <body data-page="writing" class="editorial-page">
-    <header class="reader-nav">
-        <button id="reader-back" type="button">← ノート</button>
-        <a href="index.html" class="reader-brand">Kiora</a>
-        <div class="reader-tools"><a id="reader-edit" href="write.html" hidden>編集</a><button id="reader-settings-button" type="button" aria-label="読みやすさの設定" aria-expanded="false" aria-controls="reader-settings">Aa</button></div>
-        <div id="reader-settings" class="reader-settings" hidden>
-            <fieldset>
-                <legend>文字サイズ</legend>
-                <button type="button" data-font-size="small">小</button>
-                <button type="button" data-font-size="medium">中</button>
-                <button type="button" data-font-size="large">大</button>
-            </fieldset>
-            <fieldset>
-                <legend>行間</legend>
-                <button type="button" data-line-height="standard">標準</button>
-                <button type="button" data-line-height="relaxed">広め</button>
-            </fieldset>
+    <header id="site-top-nav" class="site-top-nav">
+        <div class="site-top-nav-inner">
+            <a class="site-top-logo" href="/" aria-label="Kiora home">Kiora</a>
+            <nav class="site-desktop-nav" aria-label="サイトのナビゲーション">
+                <a href="/" data-page-link="home">ホーム</a>
+                <a href="about.html" data-page-link="about">わたしのこと</a>
+                <a href="archive.html" data-page-link="archive">アーカイブ</a>
+                <a href="games.html" data-page-link="games">ゲーム</a>
+                <a href="writing.html" data-page-link="writing">ノート</a>
+                <a href="study.html" data-page-link="study">まなび</a>
+            </nav>
+            <button id="site-mobile-menu-button" class="site-mobile-menu-button" type="button" aria-label="ナビゲーションを切り替える" aria-controls="site-mobile-menu" aria-expanded="false">
+                <span>メニュー</span><i aria-hidden="true"></i>
+            </button>
         </div>
+        <nav id="site-mobile-menu" class="site-mobile-menu" aria-label="モバイルのナビゲーション" aria-hidden="true">
+            <a href="/" data-page-link="home">ホーム</a>
+            <a href="about.html" data-page-link="about">わたしのこと</a>
+            <a href="archive.html" data-page-link="archive">アーカイブ</a>
+            <a href="games.html" data-page-link="games">ゲーム</a>
+            <a href="writing.html" data-page-link="writing">ノート</a>
+            <a href="study.html" data-page-link="study">まなび</a>
+        </nav>
     </header>
-
     <main id="reader" class="reader-shell" aria-live="polite">
+        <div class="reader-nav" role="group" aria-label="読書の操作">
+            <button id="reader-back" type="button">← ノート</button>
+            <div class="reader-tools"><a id="reader-edit" href="write.html" hidden>編集</a><button id="reader-settings-button" type="button" aria-label="読みやすさの設定" aria-expanded="false" aria-controls="reader-settings">Aa</button></div>
+            <div id="reader-settings" class="reader-settings" hidden>
+                <fieldset>
+                    <legend>文字サイズ</legend>
+                    <button type="button" data-font-size="small">小</button>
+                    <button type="button" data-font-size="medium">中</button>
+                    <button type="button" data-font-size="large">大</button>
+                </fieldset>
+                <fieldset>
+                    <legend>行間</legend>
+                    <button type="button" data-line-height="standard">標準</button>
+                    <button type="button" data-line-height="relaxed">広め</button>
+                </fieldset>
+            </div>
+        </div>
+
         <p id="reader-status" class="reader-status">ノートを読み込んでいます…</p>
         <article id="reader-article" class="reader-article" hidden>
-            <header class="article-header">
-                <p id="article-meta" class="article-meta"></p>
-                <h1 id="article-title"></h1>
-                <p id="article-subtitle" class="article-subtitle"></p>
-                <div id="article-tags" class="article-tags"></div>
-                <p id="article-reading-info" class="article-reading-info" hidden></p>
-            </header>
-            <img id="article-cover" class="article-cover" alt="" hidden>
-            <aside id="article-related-game" class="article-related-game" hidden>
-                <p>関連するゲーム / ゲームアーカイブ</p>
-                <a id="article-related-game-link" href="game.html">
-                    <span id="article-related-game-cover-wrap" class="article-related-game-cover-wrap" hidden><img id="article-related-game-cover" alt=""></span>
-                    <span class="article-related-game-copy"><small>ゲーム記録を開く</small><strong id="article-related-game-title"></strong><i>アーカイブを見る →</i></span>
-                </a>
-            </aside>
+            <div class="article-flyleaf">
+                <header class="article-header">
+                    <p id="article-meta" class="article-meta"></p>
+                    <h1 id="article-title"></h1>
+                    <p id="article-subtitle" class="article-subtitle"></p>
+                    <p id="article-reading-info" class="article-reading-info" hidden></p>
+                    <div id="article-tags" class="article-tags"></div>
+                </header>
+                <figure class="article-front-cover" hidden>
+                    <img id="article-cover" class="article-cover" alt="">
+                </figure>
+                <div id="article-opening" class="article-opening article-body" hidden></div>
+            </div>
             <div id="article-body" class="article-body"></div>
             <nav id="article-page-pager" class="article-page-pager" aria-label="ノートのページ" hidden>
                 <button id="previous-page" type="button">← 前の頁</button>
@@ -62,6 +84,13 @@
                 </div>
                 <button id="next-page" type="button">次の頁 →</button>
             </nav>
+            <aside id="article-related-game" class="article-related-game" hidden>
+                <p>関連するゲーム / ゲームアーカイブ</p>
+                <a id="article-related-game-link" href="game.html">
+                    <span id="article-related-game-cover-wrap" class="article-related-game-cover-wrap" hidden><img id="article-related-game-cover" alt=""></span>
+                    <span class="article-related-game-copy"><small>ゲーム記録を開く</small><strong id="article-related-game-title"></strong><i>アーカイブを見る →</i></span>
+                </a>
+            </aside>
             <p id="article-updated" class="article-updated"></p>
             <nav class="article-pager" aria-label="前後のノート">
                 <a id="previous-article" href="#" hidden><small>← 前のノート</small><strong></strong></a>
@@ -75,7 +104,8 @@
     <script src="auth.js?v=20261128-5"></script>
     <script src="article-common.js?v=20260917-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
-    <script src="read.js?v=20261128-5"></script>
+    <script src="site-nav.js?v=20261128-1"></script>
+    <script src="read.js?v=20261129-9"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
     <script src="kiora/kiora-dock.js?v=20261128-4"></script>

@@ -26,9 +26,10 @@
     };
     const playedDate = (game) => String(game.completed_at || game.completed_date || game.finished_at || game.played_at || game.started_at || game.start_date || "");
     sortSelect.value = Object.hasOwn(sortOptions, pageParams.get("sort")) ? pageParams.get("sort") : "";
-    let view = pageParams.get("view") === "index" || (!pageParams.has("view") && localStorage.getItem("kiora:games-view") === "index") ? "index" : "grid";
+    let view = (pageParams.get("view") || localStorage.getItem("kiora:games-view")) === "grid" ? "grid" : "index";
 
     const list = document.getElementById("games-list");
+    const showcase = document.getElementById("games-showcase");
     const statusLine = document.getElementById("games-status");
     const sheet = document.getElementById("filter-sheet");
 
@@ -40,7 +41,7 @@
         selection.tags.forEach((value) => url.searchParams.append("tag", value));
         selection.favorite.forEach((value) => url.searchParams.append("favorite", value));
         if (query.trim()) url.searchParams.set("q", query.trim());
-        if (view !== "grid") url.searchParams.set("view", view);
+        url.searchParams.set("view", view);
         if (sortSelect.value) url.searchParams.set("sort", sortSelect.value);
         history.replaceState(history.state, "", url);
     }
@@ -81,10 +82,11 @@
         return button;
     }
 
-    function filterGroup(title, key, options) {
-        const section = document.createElement("section");
+    function filterGroup(title, key, options, desktop) {
+        const section = document.createElement(desktop ? "details" : "section");
         section.className = "filter-section";
-        const heading = document.createElement("p");
+        if (desktop) section.name = "game-catalogue-filters";
+        const heading = document.createElement(desktop ? "summary" : "p");
         heading.textContent = title;
         const choices = document.createElement("div");
         choices.className = "filter-choices";
@@ -110,11 +112,12 @@
     function renderFilterSets() {
         const tags = [...new Set(games.flatMap(gameTags))].sort((a, b) => a.localeCompare(b, "zh-CN"));
         [document.getElementById("desktop-filters"), document.getElementById("mobile-filters")].forEach((root) => {
+            const desktop = root.id === "desktop-filters";
             root.replaceChildren(
-                filterGroup("状態", "status", STATES),
-                filterGroup("機種", "platforms", PLATFORMS),
-                filterGroup("タグ", "tags", tags),
-                filterGroup("お気に入り度", "favorite", FAVORITES)
+                filterGroup("状態", "status", STATES, desktop),
+                filterGroup("機種", "platforms", PLATFORMS, desktop),
+                filterGroup("タグ", "tags", tags, desktop),
+                filterGroup("お気に入り度", "favorite", FAVORITES, desktop)
             );
         });
     }
@@ -252,7 +255,10 @@
         const no = document.createElement("span"); no.textContent = String(index + 1).padStart(3, "0");
         row.append(no, createCover(game, true));
         const title = document.createElement("strong"); title.textContent = game.title || "タイトル未設定";
-        const state = document.createElement("span"); state.textContent = gameStatus(game) ? statusLabel(gameStatus(game)) : "—";
+        const state = document.createElement("span");
+        state.className = "catalogue-status";
+        state.dataset.status = gameStatus(game);
+        state.textContent = statusLabel(gameStatus(game));
         const platform = document.createElement("span"); platform.textContent = gamePlatforms(game).join(" · ") || "—";
         const rating = document.createElement("span"); rating.textContent = ratingText(game.rating);
         row.append(title, state, platform, rating);
@@ -260,6 +266,26 @@
         const edit = editButton(game);
         if (edit) shell.append(edit);
         return shell;
+    }
+
+    function renderShowcase() {
+        const withCover = games.filter((game) => window.yuriArticles.safeUrl(game.cover_url));
+        const withoutCover = games.filter((game) => !window.yuriArticles.safeUrl(game.cover_url));
+        const picks = [...withCover, ...withoutCover].slice(0, 3);
+        showcase.replaceChildren(...picks.map((game) => {
+            const link = document.createElement("a");
+            link.href = `game.html?id=${encodeURIComponent(game.id)}`;
+            link.className = "games-showcase-entry";
+            link.addEventListener("click", () => navigation?.capture({ label: "Games Archive" }));
+            const frame = createCover(game);
+            frame.querySelector("img")?.removeAttribute("loading");
+            const title = document.createElement("span");
+            title.className = "games-showcase-title";
+            title.textContent = game.title || "タイトル未設定";
+            link.append(frame, title);
+            return link;
+        }));
+        showcase.hidden = !picks.length;
     }
 
     function render() {
@@ -287,7 +313,7 @@
         sheet.hidden = true;
         document.body.classList.remove("sheet-open");
         filterButton.setAttribute("aria-expanded", "false");
-        filterButton.focus();
+        filterButton.focus({ preventScroll: true });
     }
     function openSheet() {
         sheet.hidden = false;
@@ -316,7 +342,15 @@
     document.querySelector(".filter-sheet-backdrop").addEventListener("click", closeSheet);
     document.getElementById("apply-filters").addEventListener("click", closeSheet);
     document.addEventListener("keydown", (event) => {
-        if (sheet.hidden) return;
+        if (sheet.hidden) {
+            const group = document.querySelector("#desktop-filters details[open]");
+            if (event.key === "Escape" && group && group.getBoundingClientRect().width) {
+                event.preventDefault();
+                group.open = false;
+                group.querySelector("summary").focus();
+            }
+            return;
+        }
         if (event.key === "Escape") closeSheet();
         if (event.key !== "Tab") return;
         const buttons = sheet.querySelectorAll(".filter-sheet-panel button");
@@ -325,6 +359,11 @@
         if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
             event.preventDefault();
             (event.shiftKey ? last : first).focus();
+        }
+    });
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest("#desktop-filters")) {
+            document.querySelector("#desktop-filters details[open]")?.removeAttribute("open");
         }
     });
 
@@ -337,6 +376,7 @@
         return;
     }
     games = data || [];
+    renderShowcase();
     setQuery(query);
     renderFilterSets();
     syncFilters();
@@ -345,6 +385,7 @@
 
     window.addEventListener("yuri:gameschange", (event) => {
         games = Array.isArray(event.detail?.games) ? event.detail.games : [];
+        renderShowcase();
         renderFilterSets();
         syncFilters();
         render();

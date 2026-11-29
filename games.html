@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="games-editor.css?v=20261125-1">
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
-    <link rel="stylesheet" href="games-catalogue.css?v=20261129-6">
+    <link rel="stylesheet" href="games-catalogue.css?v=20261129-9">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
@@ -48,7 +48,6 @@
 
     <header class="games-header">
         <div class="games-heading-copy">
-            <p>わたしのゲーム棚</p>
             <h1>ゲーム</h1>
             <span>好きだった物語を静かに並べた記録。</span>
         </div>
@@ -59,6 +58,8 @@
         </nav>
     </header>
 
+    <div id="games-showcase" class="games-showcase" role="group" aria-label="ゲームの表紙" hidden></div>
+
     <main class="games-layout">
         <aside class="games-index" aria-label="Game filters">
             <div class="filter-section search-section">
@@ -67,24 +68,18 @@
             </div>
             <div id="desktop-filters"></div>
             <button id="desktop-clear" class="clear-filters" type="button" hidden>選択をクリア</button>
-            <p class="index-footnote">条件を組み合わせてゲームを絞り込めます。</p>
         </aside>
 
         <section class="games-content" aria-labelledby="games-result-heading">
             <div class="mobile-toolbar">
                 <label class="mobile-search" for="games-search-mobile"><span>さがす</span><input id="games-search-mobile" type="search" autocomplete="off" placeholder="タイトルやタグ"></label>
                 <button id="open-filters" type="button" aria-controls="filter-sheet" aria-expanded="false">絞り込み <span id="mobile-filter-count"></span></button>
-                <div class="view-switch" aria-label="View style">
-                    <button type="button" data-view="grid" aria-pressed="true">カード</button>
-                    <span>/</span>
-                    <button type="button" data-view="index" aria-pressed="false">一覧</button>
-                </div>
             </div>
 
             <div class="games-result-heading">
                 <div><h2 id="games-result-heading">すべてのゲーム</h2></div>
-                <div class="desktop-view-switch view-switch" aria-label="View style">
-                    <button type="button" data-view="grid" aria-pressed="true">カード</button><span>/</span><button type="button" data-view="index" aria-pressed="false">一覧</button>
+                <div class="view-switch" aria-label="表示形式">
+                    <button type="button" data-view="grid" aria-pressed="false">カード</button><span>/</span><button type="button" data-view="index" aria-pressed="true">一覧</button>
                 </div>
                 <label class="catalogue-sort" for="games-sort">並び順 <select id="games-sort"><option value="">記録順</option><option value="title">タイトル順</option><option value="rating">評価の高い順</option><option value="played">最近プレイした順</option></select></label>
                 <p id="games-count" aria-live="polite"></p>
@@ -408,7 +403,7 @@
     <script src="article-common.js?v=20260916-3"></script>
     <script src="navigation-state.js?v=20261109-3"></script>
     <script src="script.js?v=20261128-5"></script>
-    <script src="games.js?v=20261128-5"></script>
+    <script src="games.js?v=20261129-9"></script>
     <script src="site-nav.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
