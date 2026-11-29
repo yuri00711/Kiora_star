@@ -82,8 +82,8 @@ assert.match(runtime, /\.or\(olderMessagesFilter\(oldest\)\)\.limit\(1\)/,
 assert.doesNotMatch(runtime, /\.limit\(120\)/);
 assert.match(runtime, /owner_message: ownerMessage/);
 
-assert.match(dock, /LOAD EARLIER MESSAGES/);
-assert.match(dock, /state\.messages = mergeMessages\(result\.messages \|\| \[\], state\.messages \|\| \[\]\)/);
+assert.match(dock, /"kiora-load-earlier"/);
+assert.match(dock, /view\.messages = mergeMessages\(result\.messages \|\| \[\], view\.messages \|\| \[\]\)/);
 assert.match(dock, /messages\.scrollHeight - previousScrollHeight \+ previousScrollTop/);
 assert.match(dock, /state\.messages = mergeMessages\(state\.messages, persisted\)/,
   "send success must append returned persisted messages to state");

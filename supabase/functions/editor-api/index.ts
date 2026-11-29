@@ -61,8 +61,8 @@ const ACTION_PAYLOAD_FIELDS: Record<string, string[]> = {
   study_signed_url: ["path", "expires_in"],
 };
 
-const PROFILE_FIELDS = ["nickname", "avatar_url", "tagline", "summary", "about_text", "free_space_title", "free_space_content"];
-const WRITING_FIELDS = ["title", "subtitle", "body", "category", "published_at", "cover_url", "tags", "is_pinned", "is_public", "excerpt", "sort_order", "game_id"];
+const PROFILE_FIELDS = ["nickname", "avatar_url", "hero_background_url", "current_game_image_url", "tagline", "summary", "about_text", "free_space_title", "free_space_content"];
+const WRITING_FIELDS = ["title", "subtitle", "body", "category", "published_at", "cover_url", "reading_art_url", "tags", "is_pinned", "is_public", "excerpt", "sort_order", "game_id"];
 const GAME_FIELDS = ["title", "review", "rating", "cover_url", "sort_order", "started_at", "completed_at", "status", "favorite_level", "platforms", "tags", "official_site_url", "store_links"];
 const CHARACTER_FIELDS = ["game_id", "name", "subtitle", "review", "rating", "image_url", "sort_order"];
 const MUSIC_FIELDS = ["title", "artist", "cover_url", "music_url", "provider", "note", "lyric_excerpt", "lrc_data", "sort_order"];
@@ -157,7 +157,9 @@ function urlOrNull(value: unknown): string | null {
 function normalizeProfile(data: JsonObject): JsonObject {
   const value = only(data, ["id", ...PROFILE_FIELDS]);
   delete value.id;
-  for (const key of PROFILE_FIELDS) value[key] = key === "avatar_url" ? urlOrNull(value[key]) : nullableText(value[key]);
+  for (const key of PROFILE_FIELDS) {
+    if (Object.hasOwn(value, key)) value[key] = key.endsWith("_url") ? urlOrNull(value[key]) : nullableText(value[key]);
+  }
   return { id: 1, ...value };
 }
 
@@ -176,9 +178,10 @@ function normalizeWriting(data: JsonObject): JsonObject {
     body: requiredText(value.body, 500000),
     category,
     published_at: published.toISOString(),
-    cover_url: urlOrNull(value.cover_url),
+    ...(Object.hasOwn(value, "cover_url") ? { cover_url: urlOrNull(value.cover_url) } : {}),
+    ...(Object.hasOwn(value, "reading_art_url") ? { reading_art_url: urlOrNull(value.reading_art_url) } : {}),
     tags: textArray(value.tags ?? []),
-    is_pinned: Boolean(value.is_pinned),
+    ...(Object.hasOwn(value, "is_pinned") ? { is_pinned: Boolean(value.is_pinned) } : {}),
     is_public: value.is_public !== false,
     excerpt: nullableText(value.excerpt, 2000),
     sort_order: optionalNumber(value.sort_order),
@@ -361,13 +364,13 @@ async function execute(action: string, context: ActionContext): Promise<unknown>
       break;
     }
     case "writing_create":
-      result = await db.from("writings").insert(normalizeWriting(object(payload.data))).select("id").single();
+      result = await db.rpc("save_writing", { p_id: null, p_changes: normalizeWriting(object(payload.data)) }).single();
       break;
     case "writing_update":
-      result = await db.from("writings").update(normalizeWriting(object(payload.data))).eq("id", id(payload.id)).select("id").single();
+      result = await db.rpc("save_writing", { p_id: id(payload.id), p_changes: normalizeWriting(object(payload.data)) }).single();
       break;
     case "writing_pin":
-      result = await db.from("writings").update({ is_pinned: Boolean(payload.is_pinned) }).eq("id", id(payload.id)).select("id").single();
+      result = await db.rpc("save_writing", { p_id: id(payload.id), p_changes: { is_pinned: Boolean(payload.is_pinned) } }).single();
       break;
     case "game_create":
       result = await db.from("games").insert(normalizeGame(object(payload.data))).select("id").single();

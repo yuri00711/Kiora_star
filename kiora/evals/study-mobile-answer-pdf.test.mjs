@@ -39,8 +39,9 @@ assert.match(script, /mobileDock\.innerHTML = mobileAnswerControls\(current, tot
   "question changes must restore the saved answer state");
 assert.match(script, /saveAptitudeAnswer\(answer\.dataset\.answer,\{advance:!answer\.closest\("\.study-mobile-dock"\)\}\)/,
   "mobile taps must use the existing persistence path without hiding selection through auto advance");
-assert.match(script, /question_number:question,answer:value/);
-assert.match(script, /upsert\("aptitude_answers",payload,existing\?\.id\|\|null\)/);
+assert.match(script, /question_number: question,\s*answer: value === undefined \? existing\?\.answer \?\? null : value/,
+  "clearing an answer must persist null, while flagging preserves the existing answer");
+assert.match(script, /upsert\("aptitude_answers", payload, existing\?\.id \|\| null\)/);
 
 const mobileOverride = styles.lastIndexOf("/* Mobile aptitude controls stay below");
 assert.ok(mobileOverride > styles.indexOf("position:fixed"), "flow layout must override the former fixed dock");
@@ -55,8 +56,9 @@ assert.match(styles, /\.study-mobile-dock \{ display:none; \}/,
 assert.match(styles, /@media \(max-width: 520px\)[\s\S]*\.study-pdf-document canvas[\s\S]*max-width: 100%[\s\S]*height: auto/,
   "canvas ratio protection must be scoped to phones");
 
-assert.match(html, /study\.css\?v=20260923-1/);
-assert.match(html, /study\.js\?v=20260923-1/);
+assert.match(html, /study\.css\?v=\d{8}-\d+/);
+assert.match(html, /study\.js\?v=\d{8}-\d+/);
+assert.match(html, /study-workbook\.css\?v=\d{8}-\d+/);
 
 // A phone content box 326px wide renders an A4-like 595x842 page at the same
 // visible ratio while the DPR backing store only increases pixel density.

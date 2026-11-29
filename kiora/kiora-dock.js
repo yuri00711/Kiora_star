@@ -25,9 +25,19 @@
     let statusLine;
     let contextLine;
     let budgetLine;
+    let closeButton;
+    let backdrop;
+    let conversationPicker;
+    let conversationTitle;
+    let retryButton;
+    let restoreButton;
+    let snapButton;
     let selectionRow;
     let selectionToggle;
     let state = null;
+    let historyState = null;
+    let conversations = [];
+    let failedSend = null;
     let busy = false;
     let historyBusy = false;
     let loadedOwnerIdentity = null;
@@ -91,6 +101,13 @@
         return Math.min(Math.max(value, min), Math.max(min, max));
     }
 
+    function mobileViewport() {
+        const viewport = window.visualViewport;
+        const height = Math.min(window.innerHeight, viewport?.height || window.innerHeight);
+        const lift = Math.max(0, window.innerHeight - height - (viewport?.offsetTop || 0));
+        return { height, lift };
+    }
+
     function clampedDesktopState(source = uiState) {
         const width = clamp(Number.isFinite(source.width) ? source.width : 420, DESKTOP_MIN_WIDTH, innerWidth - VIEWPORT_MARGIN * 2);
         const height = clamp(Number.isFinite(source.height) ? source.height : innerHeight - 36, DESKTOP_MIN_HEIGHT, innerHeight - VIEWPORT_MARGIN * 2);
@@ -103,12 +120,22 @@
     function applyWindowGeometry() {
         if (!panel) return;
         if (isMobile()) {
+            const { height, lift } = mobileViewport();
             panel.style.removeProperty("left");
             panel.style.removeProperty("top");
             panel.style.removeProperty("width");
-            panel.style.height = `${Math.round(innerHeight * uiState.mobileSnap)}px`;
+            panel.style.setProperty("--kiora-sheet-lift", `${Math.round(lift)}px`);
+            const keyboardOpen = height < window.innerHeight - 80;
+            panel.classList.toggle("kiora-keyboard-open", keyboardOpen);
+            panel.style.height = `${Math.round(height * (keyboardOpen ? 0.97 : uiState.mobileSnap))}px`;
+            panel.setAttribute("role", "dialog");
+            panel.setAttribute("aria-modal", "true");
             return;
         }
+        panel.style.removeProperty("--kiora-sheet-lift");
+        panel.classList.remove("kiora-keyboard-open");
+        panel.removeAttribute("aria-modal");
+        panel.removeAttribute("role");
         const next = clampedDesktopState();
         Object.assign(uiState, next);
         panel.style.left = `${next.x}px`;
@@ -119,7 +146,7 @@
 
     function beginPanelPointer(event, mode) {
         if (event.button !== undefined && event.button !== 0) return;
-        if (event.target.closest("button, input, textarea, label")) return;
+        if (event.target.closest("button, input, textarea, label, select, a, summary")) return;
         event.preventDefault();
         panel.setPointerCapture(event.pointerId);
         pointerOperation = {
@@ -139,7 +166,8 @@
         const dx = event.clientX - pointerOperation.startX;
         const dy = event.clientY - pointerOperation.startY;
         if (isMobile()) {
-            const height = clamp(pointerOperation.height - dy, innerHeight * 0.4, innerHeight * 0.95);
+            const viewportHeight = mobileViewport().height;
+            const height = clamp(pointerOperation.height - dy, viewportHeight * 0.4, viewportHeight * 0.95);
             panel.style.height = `${height}px`;
             return;
         }
@@ -158,7 +186,7 @@
     function endPanelPointer(event) {
         if (!pointerOperation || event.pointerId !== pointerOperation.pointerId) return;
         if (isMobile()) {
-            const ratio = panel.getBoundingClientRect().height / innerHeight;
+            const ratio = panel.getBoundingClientRect().height / mobileViewport().height;
             uiState.mobileSnap = [0.4, 0.7, 0.95].reduce((best, value) => Math.abs(value - ratio) < Math.abs(best - ratio) ? value : best, 0.7);
             applyWindowGeometry();
         }
@@ -173,44 +201,65 @@
 
         entry = create("button", "kiora-star-entry", "✦");
         entry.type = "button";
-        entry.setAttribute("aria-label", "Open Kiora");
+        entry.setAttribute("aria-label", "打开 Kiora");
         entry.setAttribute("aria-expanded", "false");
+        entry.setAttribute("aria-controls", "kiora-panel");
         entry.addEventListener("click", open);
 
+        backdrop = create("div", "kiora-dock-backdrop");
+        backdrop.setAttribute("aria-hidden", "true");
+        backdrop.addEventListener("click", close);
         panel = create("aside", "kiora-dock-panel");
-        panel.setAttribute("aria-label", "Kiora conversation");
+        panel.id = "kiora-panel";
+        panel.setAttribute("aria-label", "Kiora 对话");
         panel.setAttribute("aria-hidden", "true");
+        panel.inert = true;
 
         const header = create("header", "kiora-dock-header");
         header.addEventListener("pointerdown", (event) => beginPanelPointer(event, "move"));
         const heading = create("div", "kiora-dock-heading");
-        heading.append(create("strong", "", "✦ Kiora"), create("span", "", "LIFE / 01"));
+        conversationTitle = create("span", "kiora-conversation-title", "当前会话");
+        heading.append(create("strong", "", "Kiora"), conversationTitle);
         const actions = create("div", "kiora-dock-actions");
         newButton = create("button", "", "＋");
         newButton.type = "button";
-        newButton.title = "New conversation";
-        newButton.setAttribute("aria-label", "New conversation");
+        newButton.title = "新建会话";
+        newButton.setAttribute("aria-label", "新建会话");
         newButton.addEventListener("click", newConversation);
-        const closeButton = create("button", "", "—");
+        snapButton = create("button", "kiora-snap", "↕");
+        snapButton.type = "button";
+        snapButton.setAttribute("aria-label", "调整对话面板高度");
+        snapButton.addEventListener("click", () => {
+            uiState.mobileSnap = uiState.mobileSnap >= 0.95 ? 0.7 : 0.95;
+            applyWindowGeometry();
+            saveUiState();
+        });
+        closeButton = create("button", "kiora-close", "×");
         closeButton.type = "button";
-        closeButton.setAttribute("aria-label", "Close Kiora");
+        closeButton.setAttribute("aria-label", "收起 Kiora");
         closeButton.addEventListener("click", close);
-        actions.append(newButton, closeButton);
+        actions.append(newButton, snapButton, closeButton);
         header.append(heading, actions);
 
         const meta = create("div", "kiora-dock-meta");
-        contextLine = create("div", "kiora-context-line", "CONTEXT / READING PAGE");
-        budgetLine = create("div", "kiora-budget-line", "BRAIN / READING REGISTRY");
-        meta.append(contextLine, budgetLine);
+        const switchRow = create("div", "kiora-conversation-switch");
+        conversationPicker = create("select");
+        conversationPicker.setAttribute("aria-label", "切换会话");
+        conversationPicker.addEventListener("change", () => switchConversation(conversationPicker.value));
+        switchRow.append(conversationPicker);
+        contextLine = create("div", "kiora-context-line", "当前页面");
+        budgetLine = create("div", "kiora-budget-line");
+        meta.append(switchRow, contextLine, budgetLine);
 
         messages = create("div", "kiora-messages");
-        messages.setAttribute("aria-live", "polite");
+        messages.tabIndex = 0;
+        messages.setAttribute("aria-label", "会话消息");
 
         composer = create("form", "kiora-composer");
         selectionRow = create("label", "kiora-context-choice");
         selectionToggle = document.createElement("input");
         selectionToggle.type = "checkbox";
-        const selectionLabel = create("span", "", "INCLUDE SELECTED TEXT");
+        const selectionLabel = create("span", "", "附上选中的文字");
         selectionRow.append(selectionToggle, selectionLabel);
         selectionRow.hidden = true;
         const composeRow = create("div", "kiora-compose-row");
@@ -218,17 +267,35 @@
         input.rows = 1;
         input.maxLength = 6000;
         input.placeholder = "说点什么……";
-        input.setAttribute("aria-label", "Message Kiora");
-        sendButton = create("button", "kiora-send", "↗");
+        input.setAttribute("aria-label", "发给 Kiora 的消息");
+        sendButton = create("button", "kiora-send", "发送");
         sendButton.type = "submit";
-        sendButton.setAttribute("aria-label", "Send message");
         composeRow.append(input, sendButton);
+        const footer = create("div", "kiora-dock-footer");
+        const feedback = create("div", "kiora-feedback");
         statusLine = create("div", "kiora-runtime-status");
         statusLine.setAttribute("role", "status");
-        composer.append(selectionRow, composeRow, statusLine);
+        retryButton = create("button", "kiora-retry", "重试");
+        retryButton.type = "button";
+        retryButton.hidden = true;
+        retryButton.addEventListener("click", retry);
+        restoreButton = create("button", "kiora-restore-message", "取回草稿");
+        restoreButton.type = "button";
+        restoreButton.hidden = true;
+        restoreButton.addEventListener("click", () => {
+            if (!failedSend) return;
+            input.value = failedSend.content;
+            failedSend = null;
+            setStatus("");
+            render({ scroll: "preserve" });
+            input.focus();
+        });
+        feedback.append(statusLine, retryButton, restoreButton);
+        composer.append(selectionRow, composeRow);
+        footer.append(feedback, composer);
         composer.addEventListener("submit", send);
         input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !isMobile()) {
                 event.preventDefault();
                 composer.requestSubmit();
             }
@@ -243,8 +310,8 @@
         panel.addEventListener("pointermove", movePanelPointer);
         panel.addEventListener("pointerup", endPanelPointer);
         panel.addEventListener("pointercancel", endPanelPointer);
-        panel.append(header, meta, messages, composer, resizeEast, resizeSouth, resizeCorner);
-        root.append(entry, panel);
+        panel.append(header, meta, messages, footer, resizeEast, resizeSouth, resizeCorner);
+        root.append(entry, backdrop, panel);
         document.body.append(root);
         applyWindowGeometry();
         updateContext();
@@ -253,7 +320,9 @@
     function setOpen(value) {
         root.classList.toggle("kiora-dock-root-open", value);
         entry.setAttribute("aria-expanded", String(value));
+        entry.inert = value;
         panel.setAttribute("aria-hidden", String(!value));
+        panel.inert = !value;
         document.documentElement.classList.toggle("kiora-dock-open", value);
     }
 
@@ -269,7 +338,9 @@
         } else {
             await load();
         }
-        if (state?.initialized && state?.chat_enabled) input.focus();
+        if (!uiState.open || root.hidden) return;
+        refreshConversations();
+        (isMobile() || input.disabled || composer.hidden ? closeButton : input).focus({ preventScroll: true });
     }
 
     function close() {
@@ -282,9 +353,12 @@
 
     function setBusy(value) {
         busy = value;
-        sendButton.disabled = value;
-        newButton.disabled = value || !state?.initialized;
-        input.disabled = value || !state?.chat_enabled;
+        sendButton.disabled = value || historyBusy || !state?.chat_enabled || Boolean(failedSend);
+        newButton.disabled = value || historyBusy || !state?.initialized || Boolean(failedSend);
+        conversationPicker.disabled = value || historyBusy;
+        input.disabled = value || !state?.chat_enabled || Boolean(failedSend);
+        retryButton.disabled = value;
+        restoreButton.disabled = value;
     }
 
     function setStatus(text = "") {
@@ -358,23 +432,31 @@
 
     function messageNode(message) {
         const role = message.role === "owner" ? "owner" : "kiora";
-        const node = create("div", `kiora-message kiora-message-${role}`);
-        node.append(document.createTextNode(String(message.content || "")));
+        const node = create("article", `kiora-message kiora-message-${role}`);
+        if (message.pending) node.dataset.pending = "true";
+        const header = create("div", "kiora-message-meta");
+        header.append(create("span", "", role === "owner" ? "你" : "Kiora"));
         const time = create("time", "", formatTime(message.created_at));
-        if (time.textContent) node.append(time);
+        if (time.textContent) {
+            time.dateTime = message.created_at;
+            header.append(time);
+        }
+        node.append(header, create("p", "kiora-message-content", String(message.content || "")));
         if (Array.isArray(message.sources) && message.sources.length) {
             const details = create("details", "kiora-message-sources");
-            details.append(create("summary", "", `SOURCES / ${message.sources.length}`));
             const list = create("div", "kiora-source-list");
             message.sources.forEach((source) => {
                 const href = safeExternalUrl(source.url);
                 if (!href) return;
-                const link = create("a", "kiora-source-link", String(source.title || source.domain || "SOURCE"));
+                const link = create("a", "kiora-source-link", String(source.title || source.domain || "来源"));
                 link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer";
-                link.append(create("small", "", `${String(source.source_type || "unknown").toUpperCase()} · ${String(source.domain || "")}`));
+                link.append(create("small", "", String(source.domain || new URL(href).hostname)));
                 list.append(link);
             });
-            details.append(list); node.append(details);
+            if (list.childElementCount) {
+                details.append(create("summary", "", `参考来源 · ${list.childElementCount}`), list);
+                node.append(details);
+            }
         }
         return node;
     }
@@ -397,86 +479,172 @@
         const previousScrollTop = Number(options.previousScrollTop ?? messages.scrollTop) || 0;
         const previousScrollHeight = Number(options.previousScrollHeight ?? messages.scrollHeight) || 0;
         messages.replaceChildren();
+        const view = historyState || state;
         const initialized = Boolean(state?.initialized);
         const chatReady = initialized && state?.chat_enabled === true;
-        composer.hidden = !chatReady;
+        composer.hidden = !chatReady || Boolean(historyState);
         newButton.hidden = !chatReady;
+        retryButton.hidden = Boolean(historyState) || !failedSend;
+        restoreButton.hidden = retryButton.hidden;
+        conversationPicker.closest(".kiora-conversation-switch").hidden = !chatReady || !state?.conversation?.id;
+        renderConversationPicker();
         if (!chatReady) {
             const first = create("div", "kiora-first-boot");
-            first.append(create("strong", "", initialized ? "PHASE 1" : "FIRST BOOT"));
-            first.append(document.createTextNode(initialized
-                ? "Kiora 的 Life 数据已经存在。启用 Phase 1 后，当前 Conversation 才会进入实际聊天链路。"
-                : "这一步会创建 Kiora 的 Core 1.0、Growth 0.0、初始关系、自我状态和第一段 Conversation，并把此刻记录为出生时间。"));
-            const start = create("button", "", initialized ? "ENABLE PHASE 1" : "BEGIN KIORA");
+            first.append(create("strong", "", initialized ? "启用对话" : "第一次见面"));
+            first.append(create("p", "", initialized ? "启用后即可在当前会话发送消息。" : "开始后会建立 Kiora 的初始状态和第一段会话。"));
+            const start = create("button", "", initialized ? "启用" : "开始");
             start.type = "button";
+            start.disabled = busy;
             start.addEventListener("click", firstBoot);
             first.append(start);
             messages.append(first);
-            budgetLine.textContent = "BRAIN / WAITING FOR FIRST BOOT";
-            setBusy(false);
+            budgetLine.textContent = "";
+            setBusy(busy);
             return;
         }
 
-        const rows = Array.isArray(state.messages) ? state.messages : [];
+        const rows = Array.isArray(view.messages) ? view.messages : [];
         const historyControls = create("div", "kiora-history-controls");
-        if (state.has_older_messages && state.oldest_message_cursor) {
-            const earlier = create("button", "kiora-load-earlier", historyBusy ? "LOADING…" : "LOAD EARLIER MESSAGES");
+        if (view.has_older_messages && view.oldest_message_cursor) {
+            const earlier = create("button", "kiora-load-earlier", historyBusy ? "正在读取…" : "查看更早的消息");
             earlier.type = "button";
             earlier.disabled = historyBusy || busy;
             earlier.addEventListener("click", loadEarlierMessages);
             historyControls.append(earlier);
         }
-        const refresh = create("button", "kiora-refresh-latest", "REFRESH LATEST");
-        refresh.type = "button";
-        refresh.disabled = historyBusy || busy;
-        refresh.addEventListener("click", () => refreshLatestMessages());
-        historyControls.append(refresh);
+        if (!historyState) {
+            const refresh = create("button", "kiora-refresh-latest", "刷新消息");
+            refresh.type = "button";
+            refresh.disabled = historyBusy || busy;
+            refresh.addEventListener("click", () => refreshLatestMessages());
+            historyControls.append(refresh);
+        }
         messages.append(historyControls);
-        if (!rows.length) messages.append(create("p", "kiora-empty", "这里还没有说过话。你可以只是叫她一声。"));
+        if (!rows.length) messages.append(create("p", "kiora-empty", "这段会话还没有消息。"));
         else rows.forEach((message) => messages.append(messageNode(message)));
+        if (busy && rows.some((message) => message.pending)) {
+            messages.append(create("p", "kiora-pending-reply", "Kiora 正在回复…"));
+        }
         const model = state.model;
         budgetLine.textContent = model
-            ? `BRAIN / ${String(model.model_key || model.provider).toUpperCase()} · ${String(model.status || "").toUpperCase()}`
-            : "BRAIN / UNCONFIGURED";
-        setBusy(false);
+            ? `模型 · ${String(model.model_key || model.provider)}`
+            : "模型尚未配置";
+        setBusy(busy);
         restoreMessageScroll(options.scroll || "bottom", previousScrollTop, previousScrollHeight);
+    }
+
+    function renderConversationPicker() {
+        const active = state?.conversation;
+        const selected = historyState?.conversation?.id || active?.id || "";
+        const title = historyState?.conversation?.title || active?.title || "当前会话";
+        conversationTitle.textContent = historyState ? "历史会话" : title;
+        conversationPicker.replaceChildren();
+        if (!active?.id) return;
+        const currentTitle = active.title ? `当前 · ${active.title}` : "当前会话";
+        conversationPicker.append(new Option(currentTitle, active.id));
+        for (const row of conversations) {
+            if (row.id === active.id) continue;
+            conversationPicker.append(new Option(row.title || `会话 · ${formatTime(row.started_at) || "未命名"}`, row.id));
+        }
+        conversationPicker.value = selected;
+    }
+
+    async function refreshConversations() {
+        const owner = loadedOwnerIdentity;
+        if (!owner || root.hidden || !state?.conversation?.id) return;
+        try {
+            const result = await client.from("kiora_conversations").select("id,title,started_at,last_message_at")
+                .eq("owner_id", owner)
+                .order("last_message_at", { ascending: false, nullsFirst: false })
+                .order("started_at", { ascending: false }).limit(30);
+            if (!result.error && loadedOwnerIdentity === owner && auth.state.role === "owner") {
+                conversations = result.data || [];
+                renderConversationPicker();
+            }
+        } catch (_) { /* the active conversation is already available via bootstrap */ }
+    }
+
+    async function switchConversation(id) {
+        if (busy || historyBusy || id === (historyState || state)?.conversation?.id) return;
+        if (id === state?.conversation?.id) {
+            historyState = null;
+            setStatus(failedSend ? "这条消息尚未确认，仍可重试。" : "");
+            render();
+            return;
+        }
+        const row = conversations.find((item) => item.id === id);
+        const owner = loadedOwnerIdentity;
+        if (!row || !owner) return;
+        setBusy(true);
+        setStatus("正在读取历史会话…");
+        try {
+            const result = await client.from("kiora_messages").select("id,role,content,created_at,reply_to_message_id")
+                .eq("owner_id", owner).eq("conversation_id", row.id)
+                .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(41);
+            if (result.error) throw result.error;
+            if (loadedOwnerIdentity !== owner || auth.state.role !== "owner") return;
+            const rows = (result.data || []).slice(0, 40).reverse();
+            historyState = {
+                conversation: row,
+                messages: rows,
+                has_older_messages: result.data?.length > 40,
+                oldest_message_cursor: messageCursor(rows[0])
+            };
+            setStatus("历史会话可阅读。切回当前会话即可发送。");
+        } catch (_) {
+            if (loadedOwnerIdentity === owner) setStatus("历史会话暂时无法打开，可以重新选择。");
+        } finally {
+            if (loadedOwnerIdentity === owner) {
+                setBusy(false);
+                render();
+                conversationPicker.focus({ preventScroll: true });
+            }
+        }
     }
 
     async function load(force = false) {
         if (busy) return;
         if (!force && state && Array.isArray(state.messages)) return;
         setBusy(true);
-        setStatus("READING THE CURRENT CONVERSATION…");
+        setStatus("正在读取会话…");
+        const owner = loadedOwnerIdentity;
         try {
-            state = await invoke("bootstrap");
+            const result = await invoke("bootstrap");
+            if (owner !== loadedOwnerIdentity || auth.state.role !== "owner") return;
+            state = result;
             setStatus("");
+            setBusy(false);
             render();
         } catch (error) {
+            if (owner !== loadedOwnerIdentity) return;
             setStatus(errors[error.message] || errors.RUNTIME_ERROR);
             setBusy(false);
         }
     }
 
     async function loadEarlierMessages() {
-        if (historyBusy || busy || !state?.conversation?.id || !state?.oldest_message_cursor) return;
+        const view = historyState || state;
+        if (historyBusy || busy || !view?.conversation?.id || !view?.oldest_message_cursor) return;
         historyBusy = true;
         const previousScrollTop = messages.scrollTop;
         const previousScrollHeight = messages.scrollHeight;
         render({ scroll: "preserve", previousScrollTop });
         try {
-            const cursor = state.oldest_message_cursor;
+            const cursor = view.oldest_message_cursor;
             const result = await invoke("load_older_messages", {
-                conversation_id: state.conversation.id,
+                conversation_id: view.conversation.id,
                 before_created_at: cursor.created_at,
                 before_id: cursor.id,
                 limit: 40
             });
-            state.messages = mergeMessages(result.messages || [], state.messages || []);
-            state.has_older_messages = result.has_older_messages === true;
-            state.oldest_message_cursor = result.oldest_message_cursor || state.oldest_message_cursor;
+            if (view !== (historyState || state)) return;
+            view.messages = mergeMessages(result.messages || [], view.messages || []);
+            view.has_older_messages = result.has_older_messages === true;
+            view.oldest_message_cursor = result.oldest_message_cursor || view.oldest_message_cursor;
             historyBusy = false;
             render({ scroll: "preserve-prepend", previousScrollTop, previousScrollHeight });
         } catch (error) {
+            if (view !== (historyState || state)) return;
             historyBusy = false;
             setStatus(errors[error.message] || errors.RUNTIME_ERROR);
             render({ scroll: "preserve", previousScrollTop });
@@ -484,7 +652,8 @@
     }
 
     async function refreshLatestMessages(options = {}) {
-        if (historyBusy || !state?.conversation?.id) return;
+        if (historyBusy || busy || historyState || !state?.conversation?.id) return;
+        const active = state;
         if (!state.latest_message_cursor) {
             await load(true);
             return;
@@ -501,11 +670,13 @@
                 after_id: cursor.id,
                 limit: 60
             });
+            if (state !== active) return;
             state.messages = mergeMessages(state.messages || [], result.messages || []);
             updateLatestCursor(result.messages || []);
             historyBusy = false;
             render({ scroll: wasNearBottom ? "bottom" : "preserve", previousScrollTop });
         } catch (error) {
+            if (state !== active) return;
             historyBusy = false;
             if (!options.silent) setStatus(errors[error.message] || errors.RUNTIME_ERROR);
             render({ scroll: "preserve", previousScrollTop });
@@ -515,30 +686,44 @@
     async function firstBoot(event) {
         const button = event.currentTarget;
         button.disabled = true;
-        setStatus("CREATING KIORA LIFE 1.0…");
+        setBusy(true);
+        setStatus("正在初始化 Kiora…");
+        const owner = loadedOwnerIdentity;
         try {
-            state = await invoke("start");
+            const result = await invoke("start");
+            if (owner !== loadedOwnerIdentity || auth.state.role !== "owner") return;
+            state = result;
             setStatus("");
+            setBusy(false);
             render();
-            input.focus();
+            if (!isMobile()) input.focus();
         } catch (error) {
+            if (owner !== loadedOwnerIdentity) return;
             setStatus(errors[error.message] || errors.RUNTIME_ERROR);
+            setBusy(false);
             button.disabled = false;
         }
     }
 
     async function newConversation() {
-        if (busy || !state?.initialized) return;
+        if (busy || historyBusy || failedSend || !state?.initialized) return;
         setBusy(true);
-        setStatus("OPENING A NEW CONVERSATION…");
+        setStatus("正在新建会话…");
+        const owner = loadedOwnerIdentity;
         try {
-            state = await invoke("new_conversation");
+            const result = await invoke("new_conversation");
+            if (owner !== loadedOwnerIdentity || auth.state.role !== "owner") return;
+            state = result;
+            historyState = null;
             contextBroker.clearSelection();
             selectionToggle.checked = false;
             setStatus("");
+            setBusy(false);
             render();
-            input.focus();
+            refreshConversations();
+            if (!isMobile()) input.focus();
         } catch (error) {
+            if (owner !== loadedOwnerIdentity) return;
             setStatus(errors[error.message] || errors.RUNTIME_ERROR);
             setBusy(false);
         }
@@ -547,26 +732,38 @@
     async function send(event) {
         event.preventDefault();
         const content = input.value.trim();
-        if (!content || busy || !state?.chat_enabled) return;
-        const clientMessageKey = crypto.randomUUID();
-        const optimistic = {
-            id: `pending:${clientMessageKey}`,
-            role: "owner",
+        if (!content || busy || historyBusy || historyState || failedSend || !state?.chat_enabled) return;
+        input.value = "";
+        await sendAttempt({
             content,
+            client_message_key: crypto.randomUUID(),
+            page_context: contextBroker.snapshot({ includeSelection: selectionToggle.checked })
+        });
+    }
+
+    function retry() {
+        if (!failedSend || busy || historyBusy || historyState || !state?.chat_enabled) return;
+        return sendAttempt(failedSend);
+    }
+
+    async function sendAttempt(payload) {
+        const active = state;
+        const owner = loadedOwnerIdentity;
+        const optimistic = {
+            id: `pending:${payload.client_message_key}`,
+            role: "owner",
+            content: payload.content,
             created_at: new Date().toISOString(),
             pending: true
         };
+        failedSend = null;
+        setBusy(true);
+        setStatus("正在等待回复…");
         state.messages = mergeMessages(state.messages || [], [optimistic]);
         render({ scroll: "bottom" });
-        input.value = "";
-        setBusy(true);
-        setStatus(/查一下|帮我查|搜索|调查|研究一下|最新|最近|新消息|look up|search|research/i.test(content) ? "CHECKING SOURCES…" : "KIORA IS LISTENING…");
         try {
-            const result = await invoke("send_message", {
-                content,
-                client_message_key: clientMessageKey,
-                page_context: contextBroker.snapshot({ includeSelection: selectionToggle.checked })
-            });
+            const result = await invoke("send_message", payload);
+            if (state !== active || loadedOwnerIdentity !== owner) return;
             state.messages = (state.messages || []).filter((message) => message.id !== optimistic.id);
             const persisted = [];
             if (result.owner_message) persisted.push({ role: "owner", ...result.owner_message });
@@ -579,11 +776,13 @@
             setBusy(false);
             render({ scroll: "bottom" });
         } catch (error) {
+            if (state !== active || loadedOwnerIdentity !== owner) return;
             const message = errors[error.message] || errors.RUNTIME_ERROR;
             state.messages = (state.messages || []).filter((item) => item.id !== optimistic.id);
+            failedSend = payload;
             setBusy(false);
-            await refreshLatestMessages({ silent: true });
             setStatus(message);
+            render({ scroll: "bottom" });
         }
     }
 
@@ -592,10 +791,11 @@
         const context = contextBroker.snapshot();
         const visible = context.visible || {};
         const entity = String(visible.title || visible.name || "").trim();
-        contextLine.textContent = `CONTEXT / ${String(context.page).replaceAll("_", " ").toUpperCase()}${entity ? ` / ${entity.slice(0, 48)}` : ""}`;
+        const pages = { home: "首页", about: "个人档案", archive: "音乐归档", games: "游戏库", sale: "折扣", writing: "笔记", read: "阅读", write: "写作", study: "学习" };
+        contextLine.textContent = `当前页面 · ${pages[context.page] || context.page}${entity ? ` / ${entity.slice(0, 48)}` : ""}`;
         const selection = contextBroker.selection();
         selectionRow.hidden = !selection;
-        selectionRow.querySelector("span").textContent = selection ? `INCLUDE SELECTION / ${selection.slice(0, 54)}` : "INCLUDE SELECTED TEXT";
+        selectionRow.querySelector("span").textContent = selection ? `附上选中的文字 · ${selection.slice(0, 54)}` : "附上选中的文字";
         if (!selection) selectionToggle.checked = false;
     }
 
@@ -605,6 +805,14 @@
         if (!ownerSession) {
             setOpen(false);
             state = null;
+            historyState = null;
+            conversations = [];
+            failedSend = null;
+            historyBusy = false;
+            setBusy(false);
+            setStatus("");
+            input.value = "";
+            selectionToggle.checked = false;
             loadedOwnerIdentity = null;
             bootstrapPromise = null;
             bootstrapOwnerIdentity = null;
@@ -612,6 +820,18 @@
             return;
         }
         const ownerIdentity = String(nextState?.identity?.id || "owner");
+        if (loadedOwnerIdentity !== ownerIdentity) {
+            state = null;
+            historyState = null;
+            conversations = [];
+            failedSend = null;
+            historyBusy = false;
+            input.value = "";
+            selectionToggle.checked = false;
+            messages.replaceChildren();
+            setBusy(false);
+            setStatus("");
+        }
         try {
             if (loadedOwnerIdentity !== ownerIdentity || !state) {
                 loadedOwnerIdentity = ownerIdentity;
@@ -629,8 +849,12 @@
             root.hidden = false;
             applyWindowGeometry();
             setOpen(uiState.open === true);
-            if (uiState.open) render({ scroll: "bottom" });
+            if (uiState.open) {
+                render({ scroll: "bottom" });
+                refreshConversations();
+            }
         } catch (_) {
+            if (loadedOwnerIdentity !== ownerIdentity) return;
             setOpen(false);
             state = null;
             bootstrapPromise = null;
@@ -642,8 +866,25 @@
     build();
     window.addEventListener("kiora:contextchange", updateContext);
     window.addEventListener("kiora:authchange", (event) => syncVisibility(event.detail));
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && root.classList.contains("kiora-dock-root-open")) close(); });
+    document.addEventListener("keydown", (event) => {
+        if (root.hidden || !uiState.open) return;
+        if (event.key === "Escape" && (panel.contains(document.activeElement) || isMobile())) {
+            event.preventDefault();
+            close();
+        }
+        if (event.key !== "Tab" || !isMobile()) return;
+        const controls = [...panel.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex='0']")]
+            .filter((node) => node.getClientRects().length);
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (!panel.contains(document.activeElement) || (event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+        }
+    });
     window.addEventListener("resize", () => { applyWindowGeometry(); saveUiState(); });
+    window.visualViewport?.addEventListener("resize", applyWindowGeometry);
+    window.visualViewport?.addEventListener("scroll", applyWindowGeometry);
     window.addEventListener("beforeunload", saveUiState);
     auth.initialize(client).then(syncVisibility).catch(() => syncVisibility({ role: "viewer" }));
 })();

@@ -31,7 +31,7 @@
     broker.register("character", () => common("character", {
         entity_type: "character", entity_id: params().get("id") || "", name: text("#character-name"), game: text("#character-game-title")
     }, ["character review"]));
-    broker.register("writing", () => common("writing", { section: "writing archive", title: "Writing" }));
+    broker.register("writing", () => common("writing", { section: "かきものアーカイブ", title: "かきもの" }));
     broker.register("read", () => common("read", {
         entity_type: "writing", entity_id: params().get("id") || "", title: text("#article-title"), subtitle: text("#article-subtitle")
     }, ["article body"]));

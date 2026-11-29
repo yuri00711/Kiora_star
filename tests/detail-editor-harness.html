@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>Detail editor harness</title></head>
+<body style="min-height:2400px">
+    <button id="game-edit-record" type="button">EDIT</button>
+    <h1 id="game-detail-title"></h1><p id="game-detail-archive-number"></p><p id="game-detail-rating"></p>
+    <div id="game-status-fact"><span id="game-detail-play-status"></span></div>
+    <div id="game-platform-fact"><span id="game-detail-platforms"></span></div>
+    <div id="game-favorite-fact"><span id="game-detail-favorite"></span></div>
+    <div id="game-date-fact"><span id="game-detail-date"></span></div>
+    <p id="game-detail-keywords-label"></p><div id="game-detail-tags"></div>
+    <div id="game-note-preview"><span id="game-note-preview-text"></span></div>
+    <img id="game-detail-cover" alt=""><div id="game-detail-cover-placeholder"></div>
+    <script>
+        const savedGame = { id: 7, title: "Before", rating: 8, sort_order: 1, review: "Old note", platforms: ["PC"], tags: ["old"] };
+        const mockDb = {
+            from() {
+                return {
+                    update(payload) {
+                        return { eq() { return { select() { return { single: async () => ({ data: { ...savedGame, ...payload }, error: null }) }; } }; } };
+                    }
+                };
+            }
+        };
+        window.supabase = { createClient: () => mockDb };
+        window.KioraAuth = {
+            can: permission => permission === "game:edit",
+            write: async (_action, _payload, ownerOperation) => ownerOperation(),
+            uploadSiteMedia: async () => ({ data: null, error: new Error("Unexpected upload") })
+        };
+        window.KioraDetailState = { game: savedGame };
+    </script>
+    <script src="../article-common.js"></script>
+    <script src="../detail-editors.js"></script>
+</body>
+</html>
