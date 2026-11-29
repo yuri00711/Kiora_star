@@ -1255,6 +1255,7 @@
             error = result.error;
         }
         if (error) {
+            renderHomeArticleHero(null);
             document.querySelectorAll("[data-writing-list]").forEach((list) => {
                 list.replaceChildren(emptyState(errorMessage(error)));
             });
@@ -1391,7 +1392,9 @@
         featuredHost.replaceChildren();
         recentHost.replaceChildren();
         const items = latestPublicWritings(state.writings);
-        const featured = featuredWriting(items);
+        const pinned = items.find((item) => item.is_pinned);
+        renderHomeArticleHero(pinned);
+        const featured = pinned || items[0];
         if (cover && image) {
             const coverUrl = safeUrl(featured?.cover_url);
             cover.href = featured ? readingHref(featured) : "writing.html";
@@ -1407,6 +1410,58 @@
         featuredHost.append(homeWritingRow(featured));
         const recent = items.filter((item) => String(item.id) !== String(featured.id)).slice(0, 4);
         recentHost.append(...recent.map(homeWritingRow));
+    }
+
+    function renderHomeArticleHero(writing) {
+        const hero = byId("home-article-hero");
+        if (!hero) return;
+        const image = byId("home-article-art");
+        hero.hidden = !writing;
+        if (!writing) {
+            image.onload = image.onerror = null;
+            image.removeAttribute("src");
+            image.hidden = true;
+            hero.classList.remove("has-image");
+            delete image.dataset.sources;
+            return;
+        }
+
+        byId("home-title").textContent = writing.title || "タイトル未設定";
+        const link = byId("home-article-link");
+        link.href = readingHref(writing);
+        link.onclick = () => window.KioraNavigation?.capture({ label: "ノート" });
+        const images = [...new Set([
+            ...articles.writingBodyImages(writing.body),
+            articles.safeUrl(writing.cover_url),
+            articles.safeUrl(writing.reading_art_url)
+        ].filter(Boolean))];
+        const preferred = articles.safeUrl(writing.home_hero_image_url);
+        const sources = images.includes(preferred) ? [preferred, ...images.filter((url) => url !== preferred)] : images;
+        const key = JSON.stringify(sources);
+        if (image.dataset.sources === key) return;
+        image.dataset.sources = key;
+        image.hidden = true;
+        hero.classList.remove("has-image");
+        image.onload = () => {
+            image.hidden = false;
+            hero.classList.add("has-image");
+        };
+        let index = 0;
+        function nextImage() {
+            const url = sources[index++];
+            if (url) {
+                if (image.getAttribute("src") === url) {
+                    if (image.complete && image.naturalWidth) image.onload();
+                    else if (image.complete) nextImage();
+                } else {
+                    image.src = url;
+                }
+            } else {
+                image.removeAttribute("src");
+            }
+        }
+        image.onerror = nextImage;
+        nextImage();
     }
 
     function homeWritingRow(writing) {

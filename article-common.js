@@ -136,6 +136,13 @@
         return output.join("");
     }
 
+    function writingBodyImages(source) {
+        const template = document.createElement("template");
+        template.innerHTML = markdownToHtml(source);
+        const urls = Array.from(template.content.querySelectorAll("img"), (image) => safeUrl(image.getAttribute("src")));
+        return [...new Set(urls.filter(Boolean))];
+    }
+
     function formatDate(value) {
         if (!value) return "";
         const parts = new Intl.DateTimeFormat("ja-JP", {
@@ -342,6 +349,7 @@
         getClient,
         isHomeWriting,
         markdownToHtml,
+        writingBodyImages,
         paginateRenderedBlocks,
         plainText,
         readingMinutes,

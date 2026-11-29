@@ -6,6 +6,15 @@
     ]);
     const limit = 5 * 1024 * 1024;
     const safeUrl = (value) => window.yuriArticles.safeUrl(value);
+    const validFile = (file) => extensions.has(file.type) && file.size > 0 && file.size <= limit;
+
+    async function uploadImage(file, folder) {
+        if (!validFile(file)) throw new Error("5MB以下の JPG・PNG・WEBP・GIF を選んでください。");
+        const path = `${folder}/${crypto.randomUUID()}.${extensions.get(file.type)}`;
+        const { data, error } = await window.KioraAuth.uploadSiteMedia(file, path);
+        if (error || !safeUrl(data?.publicUrl)) throw error || new Error("画像の保存先を確認できませんでした。");
+        return data.publicUrl;
+    }
 
     function picker(host, { id, label, hint, folder, portrait = false }) {
         host.classList.add("media-picker");
@@ -92,7 +101,7 @@
             uploaded = undefined;
             failed = false;
             message("");
-            if (file && (!extensions.has(file.type) || file.size > limit || file.size === 0)) {
+            if (file && !validFile(file)) {
                 fileInput.value = "";
                 message("5MB以下の JPG・PNG・WEBP・GIF を選んでください。", true);
             } else if (file) {
@@ -124,6 +133,7 @@
             },
             restore: setValue,
             get value() { return input.value.trim(); },
+            get previewSource() { return objectUrl || safeUrl(input.value.trim()); },
             get dirty() { return Boolean(fileInput.files.length) || input.value.trim() !== stored; },
             async save() {
                 const file = fileInput.files[0];
@@ -140,13 +150,12 @@
                     throw new Error(`${label}を読み込めませんでした。`);
                 }
                 message("アップロード中…");
-                const path = `${folder}/${crypto.randomUUID()}.${extensions.get(file.type)}`;
-                const { data, error } = await window.KioraAuth.uploadSiteMedia(file, path);
-                if (error || !data?.publicUrl) {
+                try {
+                    uploaded = { file, url: await uploadImage(file, folder) };
+                } catch (_) {
                     message("アップロードできませんでした。保存済みの画像はそのままです。", true);
                     throw new Error(`${label}のアップロードに失敗しました。`);
                 }
-                uploaded = { file, url: data.publicUrl };
                 message(file.name);
                 return uploaded.url;
             }
@@ -176,5 +185,5 @@
         }
     }
 
-    window.KioraMedia = Object.freeze({ picker, showImage });
+    window.KioraMedia = Object.freeze({ picker, showImage, uploadImage, validFile });
 })();

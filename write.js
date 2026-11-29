@@ -32,6 +32,13 @@
         id: "write-reading-art", label: "読書ページの挿絵", folder: "writings", portrait: true,
         hint: "読書ページ右側に表示。空欄ではカバー画像を使用"
     });
+    const heroImage = field("write-hero-image");
+    const heroPreview = field("write-hero-preview");
+    const attachment = field("write-attachment-file");
+    const attachmentStatus = field("write-attachment-status");
+    let lastImageBody;
+    let bodyImages = [];
+    let lastChoiceKeys;
     const setMessage = (text, error = false) => {
         message.textContent = text;
         message.classList.toggle("error", error);
@@ -55,6 +62,7 @@
             sortOrder: field("write-sort").value,
             cover: cover.value,
             readingArt: readingArt.value,
+            heroChoice: heroImage.value,
             pinned: field("write-pinned").checked,
             isPublic: field("write-public").checked,
             body: body.value,
@@ -73,11 +81,14 @@
         field("write-sort").value = draft.sortOrder ?? "";
         cover.restore(draft.cover);
         readingArt.restore(draft.readingArt ?? currentWriting?.reading_art_url);
-        field("write-pinned").checked = Boolean(draft.pinned);
+        field(draft.pinned ? "write-pinned" : "write-unpinned").checked = true;
         field("write-public").checked = draft.isPublic !== false;
         updateSaveLabel();
         updatePinAvailability();
         body.value = draft.body || "";
+        const savedImage = common.safeUrl(currentWriting?.home_hero_image_url);
+        const choice = draft.heroChoice ?? heroImageChoices().find(({ url }) => url === savedImage)?.key ?? "";
+        renderHeroImageChoice(choice);
         updateGameField();
         updateStats();
     }
@@ -127,7 +138,75 @@
         field("word-count").textContent = `${stats.characters} 文字`;
         field("reading-time").textContent = `読む時間 約${stats.minutes}分`;
         if (previewing) preview.innerHTML = common.markdownToHtml(body.value);
+        renderHeroImageChoice();
     }
+
+    function heroImageChoices() {
+        if (body.value !== lastImageBody) {
+            lastImageBody = body.value;
+            bodyImages = common.writingBodyImages(body.value);
+        }
+        const choices = bodyImages.map((url, index) => ({ key: `body:${url}`, url, label: `本文の画像 ${index + 1}` }));
+        if (cover.previewSource) choices.push({ key: "cover", url: cover.previewSource, label: "カバー画像" });
+        if (readingArt.previewSource) choices.push({ key: "reading", url: readingArt.previewSource, label: "読書ページの挿絵" });
+        return choices;
+    }
+
+    function renderHeroImageChoice(selected = heroImage.value) {
+        const choices = heroImageChoices();
+        const keys = JSON.stringify(choices.map(({ key }) => key));
+        if (keys !== lastChoiceKeys) {
+            heroImage.replaceChildren(new Option("自動で選ぶ", ""), ...choices.map(({ key, label }) => new Option(label, key)));
+            lastChoiceKeys = keys;
+        }
+        const entry = choices.find(({ key }) => key === selected);
+        heroImage.value = entry?.key || "";
+        const url = entry?.url || choices[0]?.url;
+        if (heroPreview.getAttribute("src") === url && !heroPreview.naturalWidth && heroPreview.complete) return;
+        heroPreview.hidden = !url;
+        if (url && heroPreview.getAttribute("src") !== url) heroPreview.src = url;
+        if (!url) heroPreview.removeAttribute("src");
+    }
+
+    heroPreview.addEventListener("error", () => { heroPreview.hidden = true; });
+    heroImage.addEventListener("change", () => {
+        renderHeroImageChoice();
+        scheduleDraft();
+    });
+
+    attachment.addEventListener("change", async () => {
+        const file = attachment.files[0];
+        if (!file || !adminUser || saving) return;
+        attachment.value = "";
+        attachmentStatus.classList.remove("error");
+        if (!window.KioraMedia.validFile(file)) {
+            attachmentStatus.classList.add("error");
+            attachmentStatus.textContent = "5MB以下の JPG・PNG・WEBP・GIF を選んでください。";
+            return;
+        }
+        saving = true;
+        attachmentStatus.textContent = "画像をアップロードしています…";
+        const localUrl = URL.createObjectURL(file);
+        try {
+            await window.KioraUi.withFormBusy(form, [field("write-back")], async () => {
+                const probe = new Image();
+                probe.src = localUrl;
+                await probe.decode();
+                const url = await window.KioraMedia.uploadImage(file, "writings");
+                const alt = file.name.replace(/[\[\]\r\n]/g, "");
+                body.value += `${body.value ? "\n\n" : ""}![${alt}](${url})\n`;
+                updateStats();
+                scheduleDraft();
+                attachmentStatus.textContent = "本文に追加しました。ノートを保存すると反映されます。";
+            });
+        } catch (_) {
+            attachmentStatus.classList.add("error");
+            attachmentStatus.textContent = "画像を追加できませんでした。別のファイルを選ぶか、もう一度お試しください。";
+        } finally {
+            URL.revokeObjectURL(localUrl);
+            saving = false;
+        }
+    });
 
     function togglePreview(force) {
         previewing = typeof force === "boolean" ? force : !previewing;
@@ -226,7 +305,7 @@
             published_at: date.toISOString()
         });
         pin.disabled = !eligible;
-        if (!eligible) pin.checked = false;
+        if (!eligible) field("write-unpinned").checked = true;
         field("write-pin-help").textContent = eligible
             ? "ここで固定すると、今まで固定していたノートと入れ替わります。"
             : "公開済みのノートをホームに固定できます。";
@@ -305,6 +384,11 @@
             await window.KioraUi.withFormBusy(form, [field("write-back")], async () => {
                 if (cover.dirty) payload.cover_url = await cover.save();
                 if (readingArt.dirty) payload.reading_art_url = await readingArt.save();
+                const selectedImage = heroImage.value === "cover" ? (cover.dirty ? payload.cover_url : cover.value)
+                    : heroImage.value === "reading" ? (readingArt.dirty ? payload.reading_art_url : readingArt.value)
+                    : heroImage.value.slice(5);
+                const heroUrl = common.safeUrl(selectedImage) || null;
+                if (heroUrl !== (currentWriting?.home_hero_image_url || null)) payload.home_hero_image_url = heroUrl;
                 savingImages = false;
                 result = await auth.write(
                     currentWriting ? "writing_update" : "writing_create",

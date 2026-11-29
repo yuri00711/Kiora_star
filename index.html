@@ -16,7 +16,7 @@
     <script defer src="kiora-ja.js?v=20261113-1"></script>
     <link rel="stylesheet" href="kiora-shell.css?v=20261128-1">
     <link rel="stylesheet" href="kiora/kiora-dock.css?v=20261128-4">
-    <link rel="stylesheet" href="home-hero-desktop.css?v=20261128-1">
+    <link rel="stylesheet" href="home-hero-desktop.css?v=20261129-15">
     <link rel="stylesheet" href="home-journal.css?v=20261129-6">
     <link rel="stylesheet" href="kiora-ui.css?v=20261128-5">
     <script src="kiora-ui.js?v=20261128-5"></script>
@@ -45,11 +45,11 @@
     </header>
 
     <main class="home-front" id="home">
-        <section class="home-ring-hero" aria-labelledby="home-title">
-            <img class="home-ring-art" src="assets/art/kiora-ring-sky.jpg" width="1983" height="793" alt="" fetchpriority="high">
+        <section id="home-article-hero" class="home-ring-hero" aria-labelledby="home-title" hidden>
+            <img id="home-article-art" class="home-ring-art" alt="" fetchpriority="high" hidden>
             <div class="home-ring-copy">
-                <h1 id="home-title">星を<br>あつめて</h1>
-                <a class="home-ring-link" href="#home-notes">ノートを読む <span aria-hidden="true">↗</span></a>
+                <h1 id="home-title"></h1>
+                <a id="home-article-link" class="home-ring-link">ノートを読む <span aria-hidden="true">↗</span></a>
             </div>
         </section>
 
@@ -88,7 +88,6 @@
             </aside>
         </div>
 
-        <canvas id="home-ring-trail" class="home-ring-trail" aria-hidden="true"></canvas>
     </main>
 
     <footer class="standalone-footer home-footer">
@@ -165,10 +164,9 @@
     <script src="navigation-state.js?v=20261109-3"></script>
     <script src="script.js?v=20261128-5"></script>
     <script src="account.js?v=20261128-5"></script>
-    <script src="article-common.js?v=20261129-7"></script>
-    <script src="cms.js?v=20261129-7"></script>
+    <script src="article-common.js?v=20261129-14"></script>
+    <script src="cms.js?v=20261129-14"></script>
     <script src="site-nav.js?v=20261128-1"></script>
-    <script src="home-ring.js?v=20261128-1"></script>
     <script src="kiora/context-broker.js?v=20260921-3"></script>
     <script src="kiora/page-adapters.js?v=20260921-3"></script>
     <script src="kiora/kiora-dock.js?v=20261128-4"></script>

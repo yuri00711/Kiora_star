@@ -1,4 +1,4 @@
-/* The illustration, text, and trail are separate layers. */
+/* The article image and its reading link share only the banner surface. */
 .home-cover { background: var(--paper); }
 .home-front { position: relative; isolation: isolate; }
 .home-ring-hero {
@@ -6,12 +6,14 @@
     z-index: 0;
     isolation: isolate;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     min-height: clamp(445px, 39.45vw, 780px);
     padding: clamp(96px, 8.15vw, 160px) clamp(26px, 4.85vw, 104px) 90px;
-    background: var(--blue-soft);
+    background: linear-gradient(122deg, #fdf9ee, #e3effc 59%, #e9e3f8);
     overflow: hidden;
 }
+.home-ring-hero[hidden], .home-ring-art[hidden] { display: none; }
 .home-ring-art {
     position: absolute;
     inset: 0;
@@ -21,12 +23,20 @@
     object-fit: cover;
     object-position: center;
 }
-.home-ring-copy { position: relative; z-index: 2; width: fit-content; max-width: 100%; }
+.home-ring-hero.has-image::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(90deg, #fcfaffef 0%, #f9faffd6 35%, #f4f7ffa8 54%, #f7f5ff2b 72%, transparent 90%);
+}
+.home-ring-copy { position: relative; z-index: 2; width: min(55%, 46rem); }
 .home-ring-copy h1 {
     margin: 0;
+    max-width: none;
     color: var(--ink-deep);
-    font: 400 clamp(56px, 5vw, 100px)/1.13 var(--font-editorial);
-    letter-spacing: .055em;
+    font: 500 clamp(39px, 4.5vw, 88px)/1.19 var(--font-editorial);
+    letter-spacing: .035em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 .home-ring-link {
     display: inline-flex;
@@ -41,35 +51,18 @@
     text-decoration: none;
 }
 .home-ring-link:hover { color: var(--blue-deep); }
-.home-ring-trail {
-    position: absolute;
-    z-index: 1;
-    inset: 0 0 auto;
-    display: block;
-    width: 100%;
-    pointer-events: none;
-}
 @media (max-width: 980px) {
     .home-ring-hero { padding-top: 90px; }
-    .home-ring-art { object-position: 59% center; }
-    .home-ring-hero::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background: linear-gradient(90deg, #f9faffd4, #f4f7ff3d 47%, transparent 66%);
-        pointer-events: none;
-    }
+    .home-ring-copy { width: min(66%, 39rem); }
+    .home-ring-hero.has-image::after { background: linear-gradient(90deg, #fcfafff0, #f9faffe0 48%, #f4f7ff90 66%, transparent 92%); }
 }
 @media (max-width: 650px) {
     .home-ring-hero {
         min-height: clamp(403px, 56svh, 500px);
         padding: 46px var(--site-gutter) 90px;
     }
-    .home-ring-art { object-position: 76% center; }
-    .home-ring-hero::after {
-        background: radial-gradient(ellipse at 0 18%, #f9fafff5 1%, #f2f5fbc2 21%, transparent 61%);
-    }
-    .home-ring-copy h1 { font-size: clamp(43px, 11.2vw, 56px); line-height: 1.16; }
+    .home-ring-hero.has-image::after { background: linear-gradient(115deg, #fcfafff5, #f8f9fedd 48%, #f7f4fa96 100%); }
+    .home-ring-copy { width: 100%; }
+    .home-ring-copy h1 { font-size: clamp(32px, 8.6vw, 52px); line-height: 1.21; }
     .home-ring-link { margin-top: 16px; }
 }

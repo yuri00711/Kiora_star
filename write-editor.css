@@ -186,3 +186,18 @@ body[data-page="writing"] .write-delete { margin-right: auto; min-height: 44px; 
 .write-publish-settings small {
     flex-basis: 100%; color: var(--ink-muted); font-size: .78rem; line-height: 1.5;
 }
+.write-home-options {
+    display: grid; min-width: 0; gap: 7px; padding: 10px 14px 13px;
+    border: 1px solid var(--line); background: var(--paper);
+}
+.write-home-options legend { padding-inline: 5px; font: 650 1rem/1.4 var(--font-editorial); }
+.write-home-options .write-publish-settings { margin: 0; }
+.write-home-options small { color: var(--ink-muted); font: 500 .8rem/1.5 var(--font-body); }
+.write-home-options select { width: 100%; min-width: 0; min-height: var(--tap-size); }
+.write-hero-preview { width: min(100%, 240px); aspect-ratio: 2; object-fit: cover; }
+.write-attachment {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
+    padding: 6px; border: 1px solid var(--line); border-top: 0;
+    color: var(--ink-muted); font: 500 .83rem/1.5 var(--font-body);
+}
+.write-attachment .error { color: #8b324f; }
