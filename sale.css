@@ -153,10 +153,7 @@
 .sale-heading h1 {
     margin: 0;
 
-    font-family:
-        Georgia,
-        "Times New Roman",
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         clamp(54px, 8vw, 112px);
@@ -174,9 +171,7 @@
     color:
         var(--sale-muted);
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-style: italic;
 
@@ -279,9 +274,7 @@
 
 
 .sale-summary strong {
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         38px;
@@ -320,9 +313,7 @@
 .sale-section-heading h2 {
     margin: 0;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         37px;
@@ -474,9 +465,7 @@
     color:
         var(--sale-muted);
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         13px;
@@ -586,9 +575,7 @@
     color:
         rgba(122, 94, 120, 0.09);
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         78px;
@@ -629,9 +616,7 @@
     margin:
         7px 0 0;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         58px;
@@ -696,9 +681,7 @@
 
 
 .sale-region-stats strong {
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         24px;

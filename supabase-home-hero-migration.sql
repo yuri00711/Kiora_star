@@ -1,7 +1,12 @@
--- Run after supabase-page-media-migration.sql, then deploy editor-api and the static site.
+-- Requires the CMS and writing-game-links migrations.
+-- Run this after page-media on a fresh installation. It can also be reapplied
+-- to repair existing installations where page-media was skipped.
 begin;
 
-alter table public.writings add column if not exists home_hero_image_url text;
+-- Install both image fields before replacing their save function.
+alter table public.writings
+    add column if not exists reading_art_url text,
+    add column if not exists home_hero_image_url text;
 
 create or replace function public.save_writing(p_id bigint, p_changes jsonb)
 returns table (id bigint)

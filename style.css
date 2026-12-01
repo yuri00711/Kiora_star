@@ -13,15 +13,10 @@ html {
 body {
     margin: 0;
 
-    background: #f4f0f3;
-    color: #51485f;
+    background: var(--paper);
+    color: var(--ink-deep);
 
-    font-family:
-        Georgia,
-        "Times New Roman",
-        "Yu Mincho",
-        "Hiragino Mincho ProN",
-        serif;
+    font-family: var(--font-editorial);
 
     overflow-x: hidden;
 }

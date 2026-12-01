@@ -531,32 +531,53 @@
         return Boolean(parent.closest(uiSelectors) || /^H[1-4]$/.test(parent.tagName));
     }
 
-    function translateTextNode(node) {
-        if (!isInterfaceText(node)) return;
-        const raw = node.nodeValue || "";
-        const key = raw.trim().replace(/\s+/g, " ");
-        const translated = textMap.get(key) || patternedTranslation(key);
-        if (!translated || translated === key) return;
-        node.nodeValue = translated;
+    function isChinese(value) {
+        // Shared Han glyphs are inconclusive. Keep the page's locale unless
+        // there is a distinctive Chinese form and no Japanese kana.
+        return !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(value)
+            && /[你您这们让说话该请谢刚难读写过还现间时为从图启开关闭联动变务输选栏页类签际进简归观觉资练录档测验试发实爱无乐妈吗麼體戲這們說讀寫關驗灣]/u.test(value);
     }
 
-    function translateElement(element) {
-        if (!(element instanceof Element) || element.closest(contentExclusions)) return;
+    function applyTextLanguage(element, value) {
+        if (!element || element.closest("[lang]:not(html), script, style, pre, code")) return;
+        if (isChinese(value)) element.dataset.kioraLanguage = "zh";
+        else if (element.hasAttribute("data-kiora-language")) delete element.dataset.kioraLanguage;
+    }
+
+    function translateTextNode(node) {
+        const parent = node.parentElement;
+        if (!parent) return;
+        const raw = node.nodeValue || "";
+        if (!raw.trim()) return;
+        if (isInterfaceText(node)) {
+            const key = raw.trim().replace(/\s+/g, " ");
+            const translated = textMap.get(key) || patternedTranslation(key);
+            if (translated && translated !== key) node.nodeValue = translated;
+        }
+        const textContainer = parent.closest("p, li, dt, dd, h1, h2, h3, h4, blockquote, figcaption, option");
+        if (textContainer && !textContainer.querySelector("p, li, dt, dd, h1, h2, h3, h4, blockquote, figcaption")) {
+            applyTextLanguage(textContainer, textContainer.textContent);
+        } else {
+            applyTextLanguage(parent, parent.textContent);
+        }
+    }
+
+    function translateAttributes(element) {
+        if (element.closest(contentExclusions)) return;
         const placeholder = element.getAttribute("placeholder");
         if (placeholder && placeholderMap.has(placeholder)) element.setAttribute("placeholder", placeholderMap.get(placeholder));
         const ariaLabel = element.getAttribute("aria-label");
         if (ariaLabel && textMap.has(ariaLabel)) element.setAttribute("aria-label", textMap.get(ariaLabel));
+    }
 
+    function translateElement(element) {
+        if (!(element instanceof Element) || element.matches("script, style")) return;
+        translateAttributes(element);
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         const nodes = [];
         while (walker.nextNode()) nodes.push(walker.currentNode);
         nodes.forEach(translateTextNode);
-        element.querySelectorAll("[placeholder], [aria-label]").forEach((child) => {
-            const childPlaceholder = child.getAttribute("placeholder");
-            if (childPlaceholder && placeholderMap.has(childPlaceholder)) child.setAttribute("placeholder", placeholderMap.get(childPlaceholder));
-            const childLabel = child.getAttribute("aria-label");
-            if (childLabel && textMap.has(childLabel)) child.setAttribute("aria-label", textMap.get(childLabel));
-        });
+        element.querySelectorAll("[placeholder], [aria-label]").forEach(translateAttributes);
     }
 
     function run() {
@@ -565,14 +586,24 @@
 
         const observer = new MutationObserver((mutations) => {
             for (const mutation of mutations) {
+                if (mutation.type === "characterData") translateTextNode(mutation.target);
                 mutation.addedNodes.forEach((node) => {
                     if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
                     else if (node.nodeType === Node.ELEMENT_NODE) translateElement(node);
                 });
             }
         });
-        observer.observe(document.body, { childList: true, subtree: true });
+        observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+        const updateInputLanguage = ({ target, isComposing }) => {
+            if (!isComposing && target.matches?.('textarea, input[type="text"], input[type="search"], input:not([type])')) {
+                applyTextLanguage(target, target.value);
+            }
+        };
+        document.addEventListener("input", updateInputLanguage);
+        document.addEventListener("focusin", updateInputLanguage);
     }
+
+    window.KioraText = { isChinese };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
     else run();

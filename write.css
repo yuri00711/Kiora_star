@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--write-bg); }
-body { margin: 0; color: var(--write-ink); background: radial-gradient(circle at 8% 5%, rgba(230,208,225,.42), transparent 28rem), radial-gradient(circle at 96% 12%, rgba(213,221,239,.38), transparent 28rem), var(--write-bg); font-family: Georgia, "Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", serif; overflow-wrap: anywhere; }
+body { margin: 0; color: var(--write-ink); background: radial-gradient(circle at 8% 5%, var(--purple-soft), transparent 28rem), radial-gradient(circle at 96% 12%, var(--blue-soft), transparent 28rem), var(--write-bg); font-family: var(--font-body); overflow-wrap: anywhere; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 
@@ -47,7 +47,7 @@ button { cursor: pointer; }
 .editor-toolbar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border: 1px solid var(--write-line); border-radius: 10px 10px 0 0; background: rgba(249,244,249,.96); }
 .editor-toolbar button { min-width: 38px; min-height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--write-soft); font-size: 10px; }
 .editor-toolbar button:hover, .editor-toolbar button.active { border-color: var(--write-line); background: white; color: var(--write-ink); }
-#write-body { min-height: 58vh; padding: 24px; border: 1px solid var(--write-line); border-top: 0; resize: vertical; font-family: Georgia, "Times New Roman", "Yu Mincho", serif; font-size: 17px; line-height: 1.9; letter-spacing: 0; }
+#write-body { min-height: 58vh; padding: 24px; border: 1px solid var(--write-line); border-top: 0; resize: vertical; font-family: var(--font-reading); font-size: 17px; line-height: 1.9; letter-spacing: 0; }
 .write-preview { min-height: 58vh; padding: 28px; border: 1px solid var(--write-line); border-top: 0; color: var(--write-ink); font-size: 17px; line-height: 2; }
 .write-preview p { margin: 0 0 1.65em; }
 .write-preview h2, .write-preview h3, .write-preview h4 { margin: 2em 0 1em; font-weight: 400; }

@@ -8,8 +8,17 @@
     const COVER_HEIGHT = 148;
     const COLUMNS = 6;
     const COLORS = ["#92bddf", "#ecb6c4", "#f5cc94", "#b0aedc", "#addcd5"];
-    const FONT = '"Yu Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-    const TITLE_FONT = '"Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif';
+    const theme = getComputedStyle(document.documentElement);
+    const FONT = theme.getPropertyValue("--font-body").trim() || "sans-serif";
+    const TITLE_FONT = theme.getPropertyValue("--font-editorial").trim() || "serif";
+    const japanese = theme.getPropertyValue("--font-cjk-ja").trim();
+    const chinese = theme.getPropertyValue("--font-cjk-zh").trim();
+
+    function localizedFont(value, font) {
+        return japanese && chinese && window.KioraText?.isChinese(value)
+            ? font.replace(japanese, chinese)
+            : font;
+    }
 
     function sorted(rows) {
         return [...rows].sort((a, b) => (a.sort_order ?? 999999) - (b.sort_order ?? 999999) || String(a.id).localeCompare(String(b.id)));
@@ -26,7 +35,7 @@
         if (!board || !gameCount) return { rows: ordered, gameCount: 0, height: 0 };
         const measure = document.createElement("canvas").getContext("2d");
         const linesFor = (value, width, font) => {
-            measure.font = font;
+            measure.font = localizedFont(value, font);
             return wrapText(measure, value, width);
         };
         const title = linesFor(board.title || "タイトル未設定", 920, `600 43px ${TITLE_FONT}`);
@@ -127,7 +136,7 @@
             ctx.fillText("✦", x + COVER_WIDTH / 2, y + (showNames ? 79 : 31));
             if (!showNames) {
                 ctx.fillStyle = "#78687c";
-                ctx.font = `12px ${FONT}`;
+                ctx.font = localizedFont(game.title, `12px ${FONT}`);
                 const lines = wrapText(ctx, game.title || "タイトル未設定", COVER_WIDTH - 14);
                 drawLines(ctx, lines.slice(0, 7), x + COVER_WIDTH / 2, y + 54, 13);
             }
@@ -140,7 +149,13 @@
     }
 
     async function render({ board, sections = [], items = [], games = [], showNames = true, pixelRatio = 1, safeUrl = (value) => value }) {
-        await document.fonts?.ready;
+        if (document.fonts) {
+            await Promise.allSettled([
+                document.fonts.load('16px "Kiora Latin"', "Kiora"),
+                document.fonts.load('16px "Kiora Japanese"', "順位表"),
+                document.fonts.load('16px "Kiora Chinese"', "中文")
+            ]);
+        }
         const plan = layout(board, sections, items, games, showNames);
         if (!plan.gameCount) return { canvas: null, gameCount: 0, missingCovers: 0 };
         const ratio = Math.max(1, Math.min(2, Number(pixelRatio) || 1));
@@ -170,10 +185,10 @@
         ctx.font = `700 15px ${FONT}`;
         ctx.fillText("Kiora / ゲームの順位表", PADDING + 15, 48);
         ctx.fillStyle = "#223653";
-        ctx.font = `600 43px ${TITLE_FONT}`;
+        ctx.font = localizedFont(board.title, `600 43px ${TITLE_FONT}`);
         drawLines(ctx, plan.title, PADDING, 112, 56);
         ctx.fillStyle = "#526680";
-        ctx.font = `16px ${FONT}`;
+        ctx.font = localizedFont(board.description, `16px ${FONT}`);
         drawLines(ctx, plan.description, PADDING, 86 + plan.title.length * 56, 24);
         ctx.textAlign = "right";
         ctx.fillStyle = "#526680";
@@ -195,10 +210,10 @@
             ctx.font = `700 13px ${FONT}`;
             ctx.fillText(`段 ${String(index + 1).padStart(2, "0")}`, PADDING + 25, y + 36);
             ctx.fillStyle = "#223653";
-            ctx.font = `600 24px ${TITLE_FONT}`;
+            ctx.font = localizedFont(row.section.title, `600 24px ${TITLE_FONT}`);
             drawLines(ctx, row.title, PADDING + 25, y + 73, 33);
             ctx.fillStyle = "#526680";
-            ctx.font = `13px ${FONT}`;
+            ctx.font = localizedFont(row.section.description, `13px ${FONT}`);
             drawLines(ctx, row.description, PADDING + 25, y + 67 + row.title.length * 33, 19);
             if (!row.games.length) {
                 ctx.fillStyle = "#526680";
@@ -211,7 +226,7 @@
                 drawCover(ctx, game, images.get(String(game.id)), x, cardY, showNames);
                 if (showNames) {
                     ctx.fillStyle = "#223653";
-                    ctx.font = `13px ${FONT}`;
+                    ctx.font = localizedFont(game.title, `13px ${FONT}`);
                     drawLines(ctx, title, x, cardY + COVER_HEIGHT + 17, 18);
                 }
             });

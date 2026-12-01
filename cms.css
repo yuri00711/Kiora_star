@@ -133,7 +133,7 @@
 
 .rich-reading {
     color: rgba(61, 51, 67, 0.86);
-    font-family: Georgia, "Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", serif;
+    font-family: var(--font-editorial);
     font-size: 14px;
     line-height: 2.35;
     letter-spacing: 1.1px;
@@ -478,7 +478,7 @@
     background:
         linear-gradient(90deg, transparent 0 24.9%, rgba(128, 109, 127, .055) 25%, transparent 25.1% 49.9%, rgba(128, 109, 127, .055) 50%, transparent 50.1% 74.9%, rgba(128, 109, 127, .055) 75%, transparent 75.1%),
         linear-gradient(150deg, #f9f5f1 0%, #f5f0f3 56%, #f1f2f6 100%);
-    font-family: Georgia, "Times New Roman", "Yu Mincho", "Hiragino Mincho ProN", serif;
+    font-family: var(--font-editorial);
 }
 
 .profile-export-sheet::before {

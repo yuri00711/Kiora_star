@@ -16,7 +16,7 @@ body {
     overflow-x: hidden;
     color: var(--ink);
     background: #f7f2f4;
-    font-family: Georgia, "Times New Roman", "Noto Serif SC", "Yu Mincho", serif;
+    font-family: var(--font-editorial);
 }
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }

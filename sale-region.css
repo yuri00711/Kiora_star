@@ -213,10 +213,7 @@
 .sale-region-heading h1 {
     margin: 0;
 
-    font-family:
-        Georgia,
-        "Times New Roman",
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         clamp(
@@ -239,9 +236,7 @@
     color:
         var(--sr-soft);
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size: 16px;
 
@@ -263,9 +258,7 @@
             0.065
         );
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         clamp(
@@ -351,9 +344,7 @@
     margin:
         4px 0 8px;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         clamp(
@@ -460,9 +451,7 @@
 .sale-region-section-heading h2 {
     margin: 0;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         40px;
@@ -679,9 +668,7 @@
     white-space:
         nowrap;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         17px;
@@ -712,9 +699,7 @@
     display:
         block;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         24px;
@@ -880,9 +865,7 @@
     display:
         block;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         23px;
@@ -1033,9 +1016,7 @@
 .sale-dialog h2 {
     margin: 0;
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         31px;
@@ -1508,9 +1489,7 @@
             0.38
         );
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         11px;
@@ -1563,10 +1542,7 @@
     padding:
         0 16px;
 
-    font-family:
-        Georgia,
-        "Yu Mincho",
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         16px;
@@ -1686,10 +1662,7 @@
     white-space:
         nowrap;
 
-    font-family:
-        Georgia,
-        "Yu Mincho",
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         14px;
@@ -1805,9 +1778,7 @@
     color:
         var(--sr-soft);
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         13px;
@@ -1866,9 +1837,7 @@
     color:
         var(--sr-soft);
 
-    font-family:
-        Georgia,
-        serif;
+    font-family: var(--font-editorial);
 
     font-size:
         9px;

@@ -83,8 +83,8 @@ button:not(:disabled):active,
 }
 
 :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--module-color) 74%, white);
-    outline-offset: 3px;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 ::selection {

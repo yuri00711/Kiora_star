@@ -1,4 +1,29 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@400;500;600&display=swap");
+@font-face {
+    font-family: "Kiora Latin";
+    src: url("./assets/fonts/love-queen.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0020-007E, U+00A0-024F, U+0300-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF;
+}
+
+@font-face {
+    font-family: "Kiora Japanese";
+    src: url("./assets/fonts/timemachine-wa.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    unicode-range: U+2E80-2FFF, U+3000-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+1B000-1B16F, U+20000-323AF;
+}
+
+@font-face {
+    font-family: "Kiora Chinese";
+    src: url("./assets/fonts/shanhai-xiari-yanhuo.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+2E80-2FFF, U+3000-303F, U+3100-312F, U+31A0-31BF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FF60, U+FFE0-FFEF, U+20000-323AF;
+}
 
 :root {
     color-scheme: light;
@@ -10,6 +35,10 @@
     --ink-muted: #526680;
     --line: #c4cede;
     --focus-ring: #345992;
+    --control-surface: #fff;
+    --control-selected: #e0edfa;
+    --control-border-selected: #a3bbd9;
+    --danger-ink: #8b324f;
     --cream: var(--paper);
     --white: #ffffff;
     --candy-pink: #e8acbf;
@@ -56,12 +85,8 @@
     --radius-soft: 14px;
     --radius-pill: 999px;
     --tracking-label: 0.14em;
-
-    /* Typography */
-    --font-display: "Noto Sans JP", "Yu Gothic", "Hiragino Kaku Gothic ProN", sans-serif;
-    --font-body: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Microsoft YaHei UI", sans-serif;
-    --font-editorial: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", Georgia, serif;
-    --font-reading: "Noto Serif SC", "Noto Serif JP", "Yu Mincho", "Songti SC", serif;
+    --font-cjk-ja: "Kiora Japanese", "Kiora Chinese";
+    --font-cjk-zh: "Kiora Chinese", "Kiora Japanese";
 
     /* Layout and interaction */
     --content-max: 1240px;
@@ -97,4 +122,29 @@
     --profile-color: var(--grape-purple);
     --profile-soft: var(--purple-soft);
     --profile-deep: var(--purple-deep);
+}
+
+:root, [lang]:lang(ja), [data-kiora-language="ja"] {
+    --font-cjk: var(--font-cjk-ja);
+}
+
+[lang]:lang(zh), [data-kiora-language="zh"] {
+    --font-cjk: var(--font-cjk-zh);
+}
+
+:root, [lang]:is(:lang(ja), :lang(zh)), [data-kiora-language] {
+    --font-body: "Kiora Latin", var(--font-cjk), system-ui, "Hiragino Sans", "Microsoft YaHei", sans-serif;
+    --font-editorial: "Kiora Latin", var(--font-cjk), Georgia, "Yu Mincho", "Songti SC", serif;
+    --font-display: var(--font-editorial);
+    --font-reading: var(--font-editorial);
+}
+
+/* Evaluate the language-specific stack at the marked text, even when its
+   surrounding component already applied a font shorthand. */
+body, :where(button, input, select, textarea) { font-family: var(--font-body); }
+body :is([lang]:lang(zh), [lang]:lang(ja), [data-kiora-language]) { font-family: var(--font-body); }
+
+:where(a[href], button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }

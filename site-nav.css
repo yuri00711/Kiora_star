@@ -36,7 +36,7 @@
 .site-top-logo {
     flex: none;
     color: rgba(68, 57, 73, .78);
-    font-family: Georgia, "Times New Roman", "Noto Serif SC", "Yu Mincho", serif;
+    font-family: var(--font-editorial);
     font-size: 17px;
     font-weight: 400;
     letter-spacing: 1.6px;
@@ -59,7 +59,7 @@
     display: inline-flex;
     align-items: center;
     color: rgba(75, 66, 81, .52);
-    font-family: Georgia, "Times New Roman", "Noto Serif SC", "Yu Mincho", serif;
+    font-family: var(--font-editorial);
     font-size: 9px;
     letter-spacing: 2.7px;
     text-decoration: none;

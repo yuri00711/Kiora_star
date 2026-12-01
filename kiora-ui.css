@@ -31,7 +31,7 @@
     background: var(--paper); color: var(--ink-deep); font: 600 .86rem/1.45 var(--font-body);
     text-decoration: none; cursor: pointer; text-align: center; overflow-wrap: anywhere;
 }
-.kiora-action.is-primary { background: #e0edfa; border-color: #a3bbd9; }
+.kiora-action.is-primary { background: var(--control-selected); border-color: var(--control-border-selected); }
 .kiora-action.is-danger { background: var(--pink-soft); border-color: #dcb7c7; color: #7f2b48; }
 .kiora-action:hover:not(:disabled) { border-color: var(--focus-ring); background: var(--blue-soft); }
 .kiora-action.is-danger:hover { background: #fbe0e9; }
@@ -68,7 +68,7 @@
 }
 #login-modal input {
     box-sizing: border-box; min-width: 0; min-height: 44px; width: 100%; padding: 8px 10px;
-    border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink-deep);
+    border: 1px solid var(--line); border-radius: 4px; background: var(--control-surface); color: var(--ink-deep);
     font: 500 1rem/1.5 var(--font-body);
 }
 #login-modal .kiora-action-row { margin: 0; }
@@ -77,7 +77,7 @@
 #account-identity { font-size: .97rem; }
 #login-message { font-size: .87rem; line-height: 1.6; color: var(--ink-muted); margin: 0; }
 #login-message:empty { display: none; }
-#login-message[data-state="error"] { color: #8b324f; }
+#login-message[data-state="error"] { color: var(--danger-ink); }
 :is(.kiora-action, .kiora-confirm input, #login-modal input, #login-modal button):focus-visible {
     outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }
@@ -97,7 +97,7 @@ body[data-page="missing"] { margin: 0; background: var(--paper); }
 .kiora-notice[data-state="error"] { border-inline-start-color: var(--peach-orange); }
 .settings-nav .settings-save-state { text-align: end; letter-spacing: 0; }
 .settings-nav .settings-save-state:empty { display: none; }
-.settings-card .settings-message.error { color: #8b324f; }
+.settings-card .settings-message.error { color: var(--danger-ink); }
 :is(.settings-card, .write-form, .archive-modal-card, .detail-inline-editor, .study-dialog, .sale-dialog) label { min-width: 0; }
 :is(.write-form, .archive-modal-card, .detail-inline-editor, .study-dialog, .sale-dialog) input[type="date"] { min-inline-size: 0; }
 :is(.game-cover-preview, .character-editor-image, .profile-export-preview) img { max-width: 100%; }
@@ -117,4 +117,15 @@ body[data-page="missing"] { margin: 0; background: var(--paper); }
 :is(.settings-card, .archive-modal-card, .detail-inline-editor, .study-dialog, .sale-dialog) input[type="file"]::file-selector-button {
     min-height: var(--tap-size); padding: 5px 10px; border: 1px solid var(--line);
     border-radius: 4px; background: var(--blue-soft); color: var(--ink-deep); font: inherit; cursor: pointer;
+}
+
+@media (max-width: 660px), (hover: none) and (pointer: coarse) {
+    /* Keep the minimum above legacy component font shorthands. iOS Safari
+       zooms the viewport on focus when a text field is smaller than 16px. */
+    body[data-page] :is(
+        textarea, select,
+        input:not([type]),
+        input[type="text"], input[type="email"], input[type="password"],
+        input[type="search"], input[type="url"], input[type="number"], input[type="date"]
+    ) { font-size: max(16px, 1rem) !important; }
 }
